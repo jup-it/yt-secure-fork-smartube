@@ -698,8 +698,12 @@ public class XmlStreamReader extends Reader {
     /**
      * Pattern capturing the encoding of the "xml" processing instruction.
      */
+    // Backport the Apache Commons IO 2.14.0 XML prolog pattern (CVE-2024-47554).
     public static final Pattern ENCODING_PATTERN = Pattern.compile(
-            "<\\?xml.*encoding[\\s]*=[\\s]*((?:\".[^\"]*\")|(?:'.[^']*'))",
+    // @formatter:off
+            "^<\\?xml\\s+"
+            + "version\\s*=\\s*(?:(?:\"1\\.[0-9]+\")|(?:'1.[0-9]+'))\\s+"
+            + "encoding\\s*=\\s*((?:\"[A-Za-z]([A-Za-z0-9\\._]|-)*\")|(?:'[A-Za-z]([A-Za-z0-9\\\\._]|-)*'))",
             Pattern.MULTILINE);
 
     /**
