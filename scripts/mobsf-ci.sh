@@ -16,3 +16,6 @@ hash=$(curl -fsS -H "Authorization: $key" -F "file=@$apk" "$base/upload" | jq -e
 curl -fsS --max-time 900 -H "Authorization: $key" -d "hash=$hash" "$base/scan" > security-reports/mobsf-scan.json
 curl -fsS -H "Authorization: $key" -d "hash=$hash" "$base/report_json" > security-reports/mobsf.json
 jq -e 'type == "object" and (.error | not)' security-reports/mobsf.json >/dev/null
+
+# Fail if the report is incomplete or contains unresolved high-severity findings.
+jq -e '(.appsec.high | type == "array" and length == 0)' security-reports/mobsf.json >/dev/null
