@@ -1,0 +1,34 @@
+rules:
+  - id: ytsecure-no-cleartext-manifest
+    message: YT Secure must explicitly disallow cleartext transport.
+    severity: ERROR
+    languages: [generic]
+    paths:
+      include: [smarttubetv/src/main/AndroidManifest.xml]
+    pattern-regex: 'android:usesCleartextTraffic\s*=\s*"true"'
+  - id: ytsecure-no-android-backup
+    message: Android backup must not include YT Secure account data.
+    severity: ERROR
+    languages: [generic]
+    paths:
+      include: [smarttubetv/src/main/AndroidManifest.xml]
+    pattern-regex: 'android:allowBackup\s*=\s*"true"'
+  - id: ytsecure-webview-file-access
+    message: Review any WebView allowing access to local files.
+    severity: WARNING
+    languages: [java]
+    pattern: $SETTINGS.setAllowFileAccess(true)
+  - id: ytsecure-webview-universal-file-access
+    message: WebView universal access from file URLs is unsafe for untrusted content.
+    severity: ERROR
+    languages: [java]
+    pattern: $SETTINGS.setAllowUniversalAccessFromFileURLs(true)
+  - id: ytsecure-insecure-tls-hostname-verification
+    message: Do not accept every TLS hostname.
+    severity: ERROR
+    languages: [java]
+    patterns:
+      - pattern: |
+          boolean verify(...){ return true; }
+      - pattern-inside: |
+          new HostnameVerifier() { ... }
