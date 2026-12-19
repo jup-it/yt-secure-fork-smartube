@@ -1,0 +1,14 @@
+{
+  "screens":[
+    {
+      "screenId":"ls0ul5gpib9n9hkkfnk0fqidjn",
+      "refreshIntervalInMillis":1123200000,
+      "remoteRefreshIntervalMs":79200000,
+      "refreshIntervalMs":1123200000,
+      "loungeTokenLifespanMs":1209600000,
+      "loungeToken":"REDACTED",
+      "remoteRefreshIntervalInMillis":79200000,
+      "expiration":1610550515437
+    }
+  ]
+}
