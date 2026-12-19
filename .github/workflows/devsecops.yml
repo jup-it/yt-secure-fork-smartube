@@ -22,18 +22,18 @@ jobs:
       - name: Gitleaks
         run: |
           mkdir -p security-reports
-          docker run --rm -v "$PWD:/src" -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/src ghcr.io/gitleaks/gitleaks:v8.24.3 git /src --redact=100 --report-format json --report-path /src/security-reports/gitleaks.json
+          docker run --rm -v "$PWD:/src" -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/src ghcr.io/gitleaks/gitleaks:v8.24.3@sha256:e1b35e12a8c6fa8901f060459cfb6b2fc4c484d3afbe3b029733a3bbfab07055 git /src --redact=100 --report-format json --report-path /src/security-reports/gitleaks.json
       - name: Semgrep
         if: always()
         run: |
           mkdir -p security-reports
-          docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.124.0 semgrep scan --config security/semgrep.yml --config p/security-audit --metrics off --error --json --output security-reports/semgrep.json .
+          docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.124.0@sha256:14e073f6417e5d2d0797aa13f26d569270b86fac9d52052d2358c985f1a4e9f0 semgrep scan --config security/semgrep.yml --config p/security-audit --metrics off --error --json --output security-reports/semgrep.json .
       - name: Trivy filesystem and SBOM
         if: always()
         run: |
           mkdir -p security-reports
-          docker run --rm -v "$PWD:/src" aquasec/trivy:0.66.0 fs --scanners vuln,misconfig --format json --severity HIGH,CRITICAL --exit-code 1 --output /src/security-reports/trivy.json /src || status=$?
-          docker run --rm -v "$PWD:/src" aquasec/trivy:0.66.0 fs --format cyclonedx --output /src/security-reports/source.cdx.json /src
+          docker run --rm -v "$PWD:/src" aquasec/trivy:0.66.0@sha256:086971aaf400beebd94e8300fd8ea623774419597169156cec56eec5b00dfb1e fs --scanners vuln,misconfig --format json --severity HIGH,CRITICAL --exit-code 1 --output /src/security-reports/trivy.json /src || status=$?
+          docker run --rm -v "$PWD:/src" aquasec/trivy:0.66.0@sha256:086971aaf400beebd94e8300fd8ea623774419597169156cec56eec5b00dfb1e fs --format cyclonedx --output /src/security-reports/source.cdx.json /src
           exit "${status:-0}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
@@ -88,8 +88,8 @@ jobs:
           test -f smarttubetv/gradle.lockfile
           mkdir -p security-reports/gradle-locks
           find . -name gradle.lockfile -not -path './security-reports/*' -exec cp --parents {} security-reports/gradle-locks/ \;
-          docker run --rm -v "$PWD:/src" aquasec/trivy:0.66.0 fs --format cyclonedx --output /src/security-reports/gradle.cdx.json /src/security-reports/gradle-locks
-          docker run --rm -v "$PWD:/src" aquasec/trivy:0.66.0 fs --scanners vuln --format json --severity HIGH,CRITICAL --exit-code 1 --output /src/security-reports/gradle-vulnerabilities.json /src/security-reports/gradle-locks
+          docker run --rm -v "$PWD:/src" aquasec/trivy:0.66.0@sha256:086971aaf400beebd94e8300fd8ea623774419597169156cec56eec5b00dfb1e fs --format cyclonedx --output /src/security-reports/gradle.cdx.json /src/security-reports/gradle-locks
+          docker run --rm -v "$PWD:/src" aquasec/trivy:0.66.0@sha256:086971aaf400beebd94e8300fd8ea623774419597169156cec56eec5b00dfb1e fs --scanners vuln --format json --severity HIGH,CRITICAL --exit-code 1 --output /src/security-reports/gradle-vulnerabilities.json /src/security-reports/gradle-locks
       - name: SonarQube Community Build
         if: ${{ !cancelled() && env.APK_PATH != '' }}
         run: bash scripts/sonarqube-ci.sh

@@ -6,7 +6,7 @@ key=$(openssl rand -hex 32)
 echo "::add-mask::$key"
 mkdir -p security-reports
 trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
-docker run -d --name "$name" -p 127.0.0.1:8000:8000 -e MOBSF_API_KEY="$key" opensecurity/mobile-security-framework-mobsf:v4.7.1 >/dev/null
+docker run -d --name "$name" -p 127.0.0.1:8000:8000 -e MOBSF_API_KEY="$key" opensecurity/mobile-security-framework-mobsf:v4.7.1@sha256:1b45341273da0e3e520a979903b5c75a5814d165e31e3093fe20540ae70dec96 >/dev/null
 for attempt in {1..60}; do
   if curl -fsS -o /dev/null http://127.0.0.1:8000/; then break; fi
   sleep 5
