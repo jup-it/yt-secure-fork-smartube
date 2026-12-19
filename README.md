@@ -6,13 +6,13 @@ Proyecto experimental de endurecimiento de SmartTube para Android TV. No hay APK
 
 El código upstream está integrado en `develop` con las revisiones fijadas en `security/upstream.lock.json`.
 
-Requisitos: JDK 17, Android SDK 34, Build Tools 30.0.3 y NDK 21.0.6113669.
+Requisitos: JDK 17, Android SDK 34, Build Tools 30.0.3 y NDK 21.0.6113669. La aplicación requiere Android 6.0 (API 23) como mínimo.
 
 ```powershell
-.\gradlew.bat :smarttubetv:assembleStstableDebug
+.\gradlew.bat :smarttubetv:assembleStstableRelease
 ```
 
-El APK de prueba se genera en `smarttubetv/build/outputs/apk/ststable/debug/`. La firma de debug es local e independiente de la firma release. El pipeline en develop ejecuta compilación y análisis sin claves de producción. Los identificadores de cliente upstream requieren variables locales `YT_API_KEY_1` a `YT_API_KEY_4` si la funcionalidad correspondiente las necesita.
+El APK de variante release se genera en `smarttubetv/build/outputs/apk/ststable/release/`. Se firma por separado con una clave local. El pipeline en develop genera un certificado efímero para el análisis y ejecuta las comprobaciones sin claves de producción. Los identificadores de cliente upstream requieren variables locales `YT_API_KEY_1` a `YT_API_KEY_4` si la funcionalidad correspondiente las necesita.
 
 
 ## Licencias
