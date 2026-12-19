@@ -2,10 +2,14 @@ package com.liskovsoft.sharedutils.prefs;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.os.Build;
 
 import androidx.annotation.Nullable;
 
 import com.liskovsoft.sharedutils.helpers.DateHelper;
+import com.liskovsoft.sharedutils.helpers.FileHelpers;
+
+import java.io.File;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -87,11 +91,11 @@ final public class GlobalPreferences extends SharedPreferencesBase {
     //}
 
     public String getMediaServiceAccountData() {
-        return getData(MEDIA_SERVICE_ACCOUNT_DATA);
+        return getProtectedAccountData(MEDIA_SERVICE_ACCOUNT_DATA);
     }
 
     public void setMediaServiceAccountData(String data) {
-        setData(MEDIA_SERVICE_ACCOUNT_DATA, data);
+        setProtectedAccountData(MEDIA_SERVICE_ACCOUNT_DATA, data);
     }
 
     //public String getOAuth2AccountData() {
@@ -103,11 +107,42 @@ final public class GlobalPreferences extends SharedPreferencesBase {
     //}
 
     public String getOAuth2AccountData() {
-        return getData(OAUTH2_ACCOUNT_DATA);
+        return getProtectedAccountData(OAUTH2_ACCOUNT_DATA);
     }
 
     public void setOAuth2AccountData(String data) {
-        setData(OAUTH2_ACCOUNT_DATA, data);
+        setProtectedAccountData(OAUTH2_ACCOUNT_DATA, data);
+    }
+
+    private synchronized String getProtectedAccountData(String name) {
+        Context context = getContext();
+        if (context == null) {
+            return null;
+        }
+        clearLegacyAccountData(name, context);
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            return null;
+        }
+        return SecureAccountStorage.read(context, name);
+    }
+
+    private synchronized void setProtectedAccountData(String name, String data) {
+        Context context = getContext();
+        if (context == null) {
+            return;
+        }
+        clearLegacyAccountData(name, context);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            SecureAccountStorage.write(context, name, data);
+        }
+    }
+
+    private void clearLegacyAccountData(String name, Context context) {
+        // Imported backups may include plaintext credentials. Require a fresh sign-in.
+        putString(name, null);
+        File directory = new File(FileHelpers.getFilesDir(context), PREFS_DIR);
+        new File(directory, name).delete();
+        new File(directory, name + ".tmp").delete();
     }
 
     //public String getMediaServiceData() {
