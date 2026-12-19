@@ -54,24 +54,34 @@ jobs:
           echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
           echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
           sdkmanager 'platforms;android-34' 'build-tools;30.0.3' 'ndk;21.0.6113669'
-      - name: Build independently signed debug APK
+      - name: Build and sign an isolated release-variant test APK
         run: |
-          ./gradlew --no-daemon --console=plain :smarttubetv:assembleStstableDebug --write-locks
+          ./gradlew --no-daemon --console=plain :smarttubetv:assembleStstableRelease --write-locks
           mkdir -p security-reports
-          apk=$(find smarttubetv/build/outputs/apk/ststable/debug -name '*universal.apk' -print -quit)
-          test -n "$apk"
+          unsigned_apk=$(find smarttubetv/build/outputs/apk/ststable/release -name '*universal*.apk' -print -quit)
+          test -n "$unsigned_apk"
+          export CI_SIGN_PASSWORD="Yt!$(openssl rand -hex 24)7"
+          echo "::add-mask::$CI_SIGN_PASSWORD"
+          keystore="$RUNNER_TEMP/ytsecure-ci.p12"
+          apk="$RUNNER_TEMP/YT-Secure-ci.apk"
+          keytool -genkeypair -alias ytsecure-ci -keyalg RSA -keysize 3072 -validity 1 -storetype PKCS12 -keystore "$keystore" -storepass:env CI_SIGN_PASSWORD -dname 'CN=YT Secure CI,O=YT Secure' -noprompt
+          "$ANDROID_HOME/build-tools/30.0.3/apksigner" sign --ks "$keystore" --ks-type PKCS12 --ks-key-alias ytsecure-ci --ks-pass env:CI_SIGN_PASSWORD --key-pass env:CI_SIGN_PASSWORD --out "$apk" "$unsigned_apk"
+          rm -f "$keystore"
+          unset CI_SIGN_PASSWORD
           "$ANDROID_HOME/build-tools/30.0.3/apksigner" verify --verbose --print-certs "$apk" > security-reports/apk-signature.txt
           "$ANDROID_HOME/build-tools/30.0.3/aapt" dump badging "$apk" > security-reports/apk-badging.txt
           grep -q "package: name='org.ytsecure.tv'" security-reports/apk-badging.txt
+          if grep -q '^application-debuggable' security-reports/apk-badging.txt; then exit 1; fi
           sha256sum "$apk" > security-reports/apk-sha256.txt
           echo "APK_PATH=$apk" >> "$GITHUB_ENV"
           python scripts/apk-inventory.py "$apk" > security-reports/apk-inventory.json
+          cp smarttubetv/build/intermediates/merged_manifests/ststableRelease/universal/AndroidManifest.xml security-reports/merged-manifest.xml
       - name: Unit tests and dependency inventory
         run: |
           ./gradlew --no-daemon --console=plain :smarttubetv:testStstableDebugUnitTest
           ./gradlew --no-daemon --console=plain :common:testStstableDebugUnitTest --tests '*PasswordMatchTest'
           ./gradlew --no-daemon --console=plain :youtubeapi:testStstableDebugUnitTest --tests '*BindParamsTest'
-          ./gradlew --no-daemon --console=plain :smarttubetv:dependencies --configuration ststableDebugRuntimeClasspath --write-locks > security-reports/runtime-dependencies.txt
+          ./gradlew --no-daemon --console=plain :smarttubetv:dependencies --configuration ststableReleaseRuntimeClasspath --write-locks > security-reports/runtime-dependencies.txt
       - name: Resolved Gradle dependency scan and SBOM
         if: ${{ !cancelled() && env.APK_PATH != '' }}
         run: |

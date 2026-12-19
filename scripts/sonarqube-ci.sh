@@ -17,6 +17,6 @@ echo "::add-mask::$password"
 curl -fsS -u admin:admin -X POST http://127.0.0.1:9000/api/users/change_password --data-urlencode login=admin --data-urlencode previousPassword=admin --data-urlencode "password=$password" >/dev/null
 token=$(curl -fsS -u "admin:$password" -X POST http://127.0.0.1:9000/api/user_tokens/generate --data-urlencode name=ytsecure-ci | jq -er .token)
 echo "::add-mask::$token"
-binaries=$(find smarttubetv common MediaServiceCore -type d \( -path '*/javac/ststableDebug/classes' -o -path '*/kotlin-classes/ststableDebug' \) -print | paste -sd,)
+binaries=$(find smarttubetv common MediaServiceCore SharedModules/sharedutils -type d \( -path '*/javac/ststableRelease/classes' -o -path '*/kotlin-classes/ststableRelease' -o -path '*/javac/release/classes' -o -path '*/kotlin-classes/release' \) -print | paste -sd,)
 test -n "$binaries"
-docker run --rm --network host -u "$(id -u):$(id -g)" -e SONAR_USER_HOME=/tmp/.sonar -e SONAR_HOST_URL=http://127.0.0.1:9000 -e SONAR_TOKEN="$token" -v "$PWD:/usr/src" sonarsource/sonar-scanner-cli:latest -Dsonar.projectKey=yt-secure -Dsonar.sources=smarttubetv/src/main,common/src/main,MediaServiceCore/youtubeapi/src/main -Dsonar.java.binaries="$binaries" -Dsonar.qualitygate.wait=true -Dsonar.scm.disabled=true
+docker run --rm --network host -u "$(id -u):$(id -g)" -e SONAR_USER_HOME=/tmp/.sonar -e SONAR_HOST_URL=http://127.0.0.1:9000 -e SONAR_TOKEN="$token" -v "$PWD:/usr/src" sonarsource/sonar-scanner-cli:latest -Dsonar.projectKey=yt-secure -Dsonar.sources=smarttubetv/src/main,common/src/main,MediaServiceCore/youtubeapi/src/main,SharedModules/sharedutils/src/main -Dsonar.java.binaries="$binaries" -Dsonar.qualitygate.wait=true -Dsonar.scm.disabled=true
