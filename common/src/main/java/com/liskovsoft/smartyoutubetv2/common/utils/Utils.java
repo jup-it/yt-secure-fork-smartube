@@ -1254,11 +1254,7 @@ public class Utils {
     }
 
     public static boolean passwordMatch(String original, String typed) {
-        if (original == null) {
-            return true;
-        }
-
-        return original.equals(typed);
+        return PasswordMatcher.matches(original, typed);
     }
 
     @SuppressLint("DiscouragedApi")
