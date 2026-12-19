@@ -137,7 +137,6 @@ project.ext {
     gotevSpeechVersion = '1.1.7' // The latest with minSdk 17. The previous one: '1.1.2'
 
     phoenixVersion = '3.0.0'
-    netcipherVersion = '2.1.0'
     
     florianingerlRegexVersion = '1.1.11'
     webkitVersion = '1.11.0' // Latest with Android 4.4 support
