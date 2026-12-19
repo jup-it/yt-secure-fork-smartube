@@ -4,7 +4,7 @@ Objetivo: fork independiente de SmartTube para Android TV, con compilación prop
 
 ## Hitos
 
-- [ ] M0: importar historial upstream, registrar commit de referencia y verificar licencias y submódulos.
+- [x] M0: integrar snapshot upstream, registrar commit, verificar árbol y revisiones de submódulos, preservar licencias. El historial SHA-1 se conserva en el clon upstream separado.
 - [ ] M1: inventario de módulos Gradle, dependencias, permisos, componentes exportados, destinos de red y bibliotecas nativas.
 - [ ] M2: compilación funcional con identificador y firma independientes.
 - [ ] M3: análisis SAST, SCA, secretos, SBOM y verificación de dependencias.

@@ -43,3 +43,5 @@ keystore.properties
 .env
 .env.*
 security-reports/
+
+__pycache__/
