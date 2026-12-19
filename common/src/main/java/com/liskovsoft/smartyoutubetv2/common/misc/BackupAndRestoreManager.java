@@ -219,8 +219,8 @@ public class BackupAndRestoreManager implements MotherActivity.OnPermissions {
             FileHelpers.delete(mSharedPrefsDir);
         }
 
-        FileHelpers.copy(sharedPrefsBackupDir, mSharedPrefsDir);
-        FileHelpers.copy(filesBackupDir, mFilesDir);
+        FileHelpers.copy(sharedPrefsBackupDir, mSharedPrefsDir, file -> Helpers.endsWithAny(file.getName(), Utils.BACKUP_PREFS), null);
+        FileHelpers.copy(filesBackupDir, mFilesDir, null, dir -> Helpers.equalsAny(dir.getName(), Utils.BACKUP_DIRS));
         fixFileNames(mSharedPrefsDir);
 
         MessageHelpers.showMessage(mContext, R.string.msg_done);
