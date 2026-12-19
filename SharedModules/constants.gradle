@@ -79,6 +79,7 @@ project.ext {
     retrofitVersion = '2.5.0'
     gsonVersion = '2.8.9'
     jsonPathVersion = '2.4.0'
+    jsonSmartVersion = '2.4.11'
     
     ottoVersion = '1.3.8'
     okhttpVersion = '3.12.13' // Latest version with Android 4+ support
