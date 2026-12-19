@@ -6,5 +6,6 @@
     "SharedModules": "99908a9e0a310dfd99d17591bbf51edb502d6dca",
     "MediaServiceCore": "451229f55c9ff7b602baf637661371cbd0d5eeef"
   },
-  "status": "candidate-not-approved"
+  "status": "verified-source-snapshot-not-approved",
+  "import": "SHA-1 commit and tree verified independently; vendored snapshot in SHA-256 repository; submodule sources pinned; duplicate nested SharedModules omitted; upstream GitHub workflows, Google Services configuration and unverified wrapper JARs excluded; public client API key literals externalized."
 }
