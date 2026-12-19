@@ -56,7 +56,7 @@ jobs:
           sdkmanager 'platforms;android-34' 'build-tools;30.0.3' 'ndk;21.0.6113669'
       - name: Build and sign an isolated release-variant test APK
         run: |
-          ./gradlew --no-daemon --console=plain :smarttubetv:assembleStstableRelease --write-locks
+          ./gradlew --no-daemon --console=plain :smarttubetv:assembleStstableRelease
           mkdir -p security-reports
           unsigned_apk=$(find smarttubetv/build/outputs/apk/ststable/release -name '*universal*.apk' -print -quit)
           test -n "$unsigned_apk"
@@ -81,7 +81,7 @@ jobs:
           ./gradlew --no-daemon --console=plain :smarttubetv:testStstableDebugUnitTest
           ./gradlew --no-daemon --console=plain :common:testStstableDebugUnitTest --tests '*PasswordMatchTest'
           ./gradlew --no-daemon --console=plain :youtubeapi:testStstableDebugUnitTest --tests '*BindParamsTest'
-          ./gradlew --no-daemon --console=plain :smarttubetv:dependencies --configuration ststableReleaseRuntimeClasspath --write-locks > security-reports/runtime-dependencies.txt
+          ./gradlew --no-daemon --console=plain :smarttubetv:dependencies --configuration ststableReleaseRuntimeClasspath > security-reports/runtime-dependencies.txt
       - name: Resolved Gradle dependency scan and SBOM
         if: ${{ !cancelled() && env.APK_PATH != '' }}
         run: |
