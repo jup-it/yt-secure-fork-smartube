@@ -18,19 +18,16 @@ public class OkHttpManager {
     private static final String TAG = OkHttpManager.class.getSimpleName();
     private static OkHttpManager sInstance;
     private OkHttpClient mClient;
-    private final boolean mEnableProfiler;
-
-    private OkHttpManager(boolean enableProfiler) {
-        mEnableProfiler = enableProfiler;
+    private OkHttpManager() {
     }
 
     public static OkHttpManager instance() {
-        return instance(true); // profiler is enabled by default
+        return instance(false);
     }
 
-    public static OkHttpManager instance(boolean enableProfiler) {
+    public static OkHttpManager instance(boolean ignoredProfilerOption) {
         if (sInstance == null) {
-            sInstance = new OkHttpManager(enableProfiler);
+            sInstance = new OkHttpManager();
         }
 
         return sInstance;
@@ -149,7 +146,6 @@ public class OkHttpManager {
 
     public OkHttpClient getClient() {
         if (mClient == null) {
-            OkHttpCommons.enableProfiler = mEnableProfiler;
             mClient = OkHttpCommons.setupBuilder(new OkHttpClient.Builder()).build();
         }
 

@@ -1,13 +1,11 @@
 package com.liskovsoft.sharedutils.okhttp;
 
 import android.os.Build.VERSION;
-import com.liskovsoft.sharedutils.BuildConfig;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.sharedutils.okhttp.interceptors.RateLimitInterceptor;
 import com.liskovsoft.sharedutils.okhttp.interceptors.UnzippingInterceptor;
 import com.liskovsoft.sharedutils.prefs.GlobalPreferences;
-import com.localebro.okhttpprofiler.OkHttpProfilerInterceptor;
 
 import okhttp3.CipherSuite;
 import okhttp3.ConnectionPool;
@@ -17,7 +15,6 @@ import okhttp3.OkHttpClient;
 import okhttp3.OkHttpClient.Builder;
 import okhttp3.Protocol;
 import okhttp3.TlsVersion;
-import okhttp3.logging.HttpLoggingInterceptor;
 
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLSocketFactory;
@@ -31,7 +28,6 @@ import java.net.InetSocketAddress;
 import java.net.PasswordAuthentication;
 import java.net.Proxy;
 import java.security.KeyStore;
-import java.security.cert.CertificateException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -43,7 +39,6 @@ final class OkHttpCommons {
     public static final long CONNECT_TIMEOUT_MS = 20_000;
     public static final long READ_TIMEOUT_MS = 20_000;
     public static final long WRITE_TIMEOUT_MS = 20_000;
-    public static boolean enableProfiler = true;
 
     private OkHttpCommons() {
 
@@ -78,7 +73,6 @@ final class OkHttpCommons {
             CipherSuite.TLS_RSA_WITH_AES_256_GCM_SHA384,
             CipherSuite.TLS_RSA_WITH_AES_128_CBC_SHA,
             CipherSuite.TLS_RSA_WITH_AES_256_CBC_SHA, // should be commented out?
-            CipherSuite.TLS_RSA_WITH_3DES_EDE_CBC_SHA,
 
             // Change TLS fingerprint by altering default cipher list
             // From original fix
@@ -111,8 +105,9 @@ final class OkHttpCommons {
         // Alter cipher list to create unique TLS fingerprint
         ConnectionSpec cs = new ConnectionSpec.Builder(ConnectionSpec.MODERN_TLS)
                 .cipherSuites(APPROVED_CIPHER_SUITES)
+                .tlsVersions(TlsVersion.TLS_1_2, TlsVersion.TLS_1_3)
                 .build();
-        okBuilder.connectionSpecs(Arrays.asList(cs, ConnectionSpec.CLEARTEXT));
+        okBuilder.connectionSpecs(Collections.singletonList(cs));
     }
 
     /**
@@ -150,12 +145,7 @@ final class OkHttpCommons {
                     .tlsVersions(TlsVersion.TLS_1_2)
                     .build();
 
-            List<ConnectionSpec> specs = new ArrayList<>();
-            specs.add(cs);
-            specs.add(ConnectionSpec.COMPATIBLE_TLS);
-            specs.add(ConnectionSpec.CLEARTEXT);
-
-            builder.connectionSpecs(specs);
+            builder.connectionSpecs(Collections.singletonList(cs));
         } catch (Exception exc) {
             Log.e("OkHttpTLSCompat", "Error while setting TLS 1.2", exc);
         }
@@ -189,66 +179,12 @@ final class OkHttpCommons {
                     .tlsVersions(TlsVersion.TLS_1_2)
                     .build();
 
-            List<ConnectionSpec> specs = new ArrayList<>();
-            specs.add(cs);
-            specs.add(ConnectionSpec.COMPATIBLE_TLS);
-            specs.add(ConnectionSpec.CLEARTEXT);
-
-            builder.connectionSpecs(specs);
+            builder.connectionSpecs(Collections.singletonList(cs));
         } catch (Exception exc) {
             Log.e("OkHttpTLSCompat", "Error while setting TLS 1.2", exc);
         }
 
         return builder;
-    }
-
-    /**
-     * Fix github updates on Android 4-7<br/>
-     * Setting testMode configuration. If set as testMode, the connection will skip certification check<br/>
-     * The error: CertPathValidatorException: Trust anchor for certification path not found
-     */
-    @SuppressWarnings("deprecation")
-    private static void configureToIgnoreCertificate(OkHttpClient.Builder builder) {
-        if (VERSION.SDK_INT > 24) { // up to Android 7.0 (NOTE: 7.1 works fine)
-            return;
-        }
-
-        Log.w(TAG, "Ignore Ssl Certificate");
-        try {
-
-            // Create a trust manager that does not validate certificate chains
-            final TrustManager[] trustAllCerts = new TrustManager[] {
-                    new X509TrustManager() {
-                        @Override
-                        public void checkClientTrusted(java.security.cert.X509Certificate[] chain, String authType)
-                                throws CertificateException {
-                        }
-
-                        @Override
-                        public void checkServerTrusted(java.security.cert.X509Certificate[] chain, String authType)
-                                throws CertificateException {
-                        }
-
-                        @Override
-                        public java.security.cert.X509Certificate[] getAcceptedIssuers() {
-                            return new java.security.cert.X509Certificate[]{};
-                        }
-                    }
-            };
-
-            // Install the all-trusting trust manager
-            //final SSLContext sslContext = SSLContext.getInstance("SSL");
-            final SSLContext sslContext = SSLContext.getInstance("TLSv1.2");
-            sslContext.init(null, trustAllCerts, new java.security.SecureRandom());
-            // Create an ssl socket factory with our all-trusting manager
-            final SSLSocketFactory sslSocketFactory = new Tls12SocketFactory(sslContext.getSocketFactory());
-
-            //builder.sslSocketFactory(sslSocketFactory, (X509TrustManager)trustAllCerts[0]);
-            builder.sslSocketFactory(sslSocketFactory);
-            //builder.hostnameVerifier((hostname, session) -> true);
-        } catch (Exception e) {
-            Log.w(TAG, "Exception while configuring IgnoreSslCertificate: " + e, e);
-        }
     }
 
     /**
@@ -287,13 +223,14 @@ final class OkHttpCommons {
         setupProxy(okBuilder); // proxy configured in system props
         setupConnectionFix(okBuilder);
         setupConnectionParams(okBuilder);
-        configureToIgnoreCertificate(okBuilder);
+        if (VERSION.SDK_INT <= 24) {
+            enableTls12OnPreLollipop2(okBuilder);
+        }
         fixStreamResetError(okBuilder); // Should I move the line to Retrofit utils?
         enableDecompression(okBuilder);
         //enableRateLimiter(okBuilder)
 
         //disableCache(okBuilder);
-        debugSetup(okBuilder);
 
         return okBuilder;
     }
@@ -315,28 +252,6 @@ final class OkHttpCommons {
 
     private static void enableRateLimiter(OkHttpClient.Builder builder) {
         builder.addInterceptor(new RateLimitInterceptor());
-    }
-
-    private static void debugSetup(OkHttpClient.Builder okBuilder) {
-        if (BuildConfig.DEBUG) {
-            // Profiler could cause OutOfMemoryError when testing.
-            // Also outputs to logcat tons of info.
-            // If you enable it to all requests - expect slowdowns.
-            if (enableProfiler) {
-                addProfiler(okBuilder);
-            }
-            addLogger(okBuilder);
-        }
-    }
-
-    private static void addProfiler(OkHttpClient.Builder okBuilder) {
-        okBuilder.addInterceptor(new OkHttpProfilerInterceptor());
-    }
-
-    private static void addLogger(OkHttpClient.Builder okBuilder) {
-        HttpLoggingInterceptor logging = new HttpLoggingInterceptor();
-        logging.setLevel(HttpLoggingInterceptor.Level.BODY);
-        okBuilder.addInterceptor(logging);
     }
 
     private static void preferIPv4Dns(OkHttpClient.Builder okBuilder) {
