@@ -49,14 +49,11 @@ public class AppUpdatePresenter extends BasePresenter<Void> implements AppUpdate
     }
 
     public void start(boolean forceCheck) {
-        mIsForceCheck = forceCheck;
-
+        // YT Secure releases are installed manually after signature and security review.
         if (forceCheck) {
-            LoadingManager.showLoading(getContext(), true);
-            mUpdateChecker.forceCheckForUpdates(mUpdateManifestUrls);
-        } else {
-            mUpdateChecker.checkForUpdates(mUpdateManifestUrls);
+            MessageHelpers.showMessage(getContext(), R.string.manual_updates_only);
         }
+        onFinish();
     }
 
     @Override

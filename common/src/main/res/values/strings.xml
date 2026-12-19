@@ -763,4 +763,5 @@
         <item quantity="one">%s second</item>
         <item quantity="other">%s seconds</item>
     </plurals>
+    <string name="manual_updates_only">YT Secure updates are installed manually.</string>
 </resources>
