@@ -80,6 +80,7 @@ jobs:
         run: |
           ./gradlew --no-daemon --console=plain :smarttubetv:testStstableDebugUnitTest
           ./gradlew --no-daemon --console=plain :common:testStstableDebugUnitTest --tests '*PasswordMatchTest'
+          ./gradlew --no-daemon --console=plain :sharedutils:testDebugUnitTest --tests '*GsonSecurityTest'
           ./gradlew --no-daemon --console=plain :youtubeapi:testStstableDebugUnitTest --tests '*BindParamsTest'
           ./gradlew --no-daemon --console=plain :smarttubetv:dependencies --configuration ststableReleaseRuntimeClasspath > security-reports/runtime-dependencies.txt
       - name: Resolved Gradle dependency scan and SBOM
@@ -104,5 +105,6 @@ jobs:
             security-reports/
             smarttubetv/build/test-results/
             common/build/test-results/
+            SharedModules/sharedutils/build/test-results/
             MediaServiceCore/youtubeapi/build/test-results/
           retention-days: 7
