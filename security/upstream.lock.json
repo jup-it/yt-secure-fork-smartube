@@ -1,0 +1,10 @@
+{
+  "repository": "https://github.com/yuliskov/SmartTube.git",
+  "commit": "f611787705c663da945f6d8184ca7b6c92cf252a",
+  "tree": "b88407d750dcb831f1a5800fa10230ec2cf3536a",
+  "submodules": {
+    "SharedModules": "99908a9e0a310dfd99d17591bbf51edb502d6dca",
+    "MediaServiceCore": "451229f55c9ff7b602baf637661371cbd0d5eeef"
+  },
+  "status": "candidate-not-approved"
+}
