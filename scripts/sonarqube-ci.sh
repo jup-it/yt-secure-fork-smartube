@@ -11,7 +11,7 @@ for attempt in {1..90}; do
   sleep 5
 done
 curl -fsS http://127.0.0.1:9000/api/system/status | jq -e '.status == "UP"' >/dev/null
-password=$(openssl rand -hex 24)
+password="Yt!$(openssl rand -hex 24)7"
 echo "::add-mask::$password"
 # The initial administrator is the documented default for a newly created container.
 curl -fsS -u admin:admin -X POST http://127.0.0.1:9000/api/users/change_password --data-urlencode login=admin --data-urlencode previousPassword=admin --data-urlencode "password=$password" >/dev/null
