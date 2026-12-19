@@ -27,7 +27,7 @@ jobs:
         if: always()
         run: |
           mkdir -p security-reports
-          docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.124.0 semgrep scan --config p/security-audit --metrics off --error --json --output security-reports/semgrep.json .
+          docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.124.0 semgrep scan --config security/semgrep.yml --config p/security-audit --metrics off --error --json --output security-reports/semgrep.json .
       - name: Trivy filesystem and SBOM
         if: always()
         run: |
@@ -56,7 +56,7 @@ jobs:
           sdkmanager 'platforms;android-34' 'build-tools;30.0.3' 'ndk;21.0.6113669'
       - name: Build independently signed debug APK
         run: |
-          ./gradlew --no-daemon --console=plain :smarttubetv:assembleStstableDebug
+          ./gradlew --no-daemon --console=plain :smarttubetv:assembleStstableDebug --write-locks
           mkdir -p security-reports
           apk=$(find smarttubetv/build/outputs/apk/ststable/debug -name '*universal.apk' -print -quit)
           test -n "$apk"
@@ -69,7 +69,15 @@ jobs:
       - name: Unit tests and dependency inventory
         run: |
           ./gradlew --no-daemon --console=plain :smarttubetv:testStstableDebugUnitTest
-          ./gradlew --no-daemon --console=plain :smarttubetv:dependencies --configuration ststableDebugRuntimeClasspath > security-reports/runtime-dependencies.txt
+          ./gradlew --no-daemon --console=plain :smarttubetv:dependencies --configuration ststableDebugRuntimeClasspath --write-locks > security-reports/runtime-dependencies.txt
+      - name: Resolved Gradle dependency scan and SBOM
+        if: ${{ !cancelled() && env.APK_PATH != '' }}
+        run: |
+          test -f smarttubetv/gradle.lockfile
+          mkdir -p security-reports/gradle-locks
+          find . -name gradle.lockfile -not -path './security-reports/*' -exec cp --parents {} security-reports/gradle-locks/ \;
+          docker run --rm -v "$PWD:/src" aquasec/trivy:0.66.0 fs --format cyclonedx --output /src/security-reports/gradle.cdx.json /src/security-reports/gradle-locks
+          docker run --rm -v "$PWD:/src" aquasec/trivy:0.66.0 fs --scanners vuln --format json --severity HIGH,CRITICAL --exit-code 1 --output /src/security-reports/gradle-vulnerabilities.json /src/security-reports/gradle-locks
       - name: SonarQube Community Build
         if: ${{ !cancelled() && env.APK_PATH != '' }}
         run: bash scripts/sonarqube-ci.sh
