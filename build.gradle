@@ -49,6 +49,8 @@ allprojects {
         resolutionStrategy.force 'com.squareup.okhttp3:okhttp:' + okhttpVersion
         // CVE-2022-25647: keep Gson at the fixed version across transitive dependencies.
         resolutionStrategy.force 'com.google.code.gson:gson:' + gsonVersion
+        // CVE-2023-1370: use json-smart with the complete depth-limit fix.
+        resolutionStrategy.force 'net.minidev:json-smart:' + jsonSmartVersion
         // Downgrade kotlin version for WorkManager
         resolutionStrategy.force 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:' + kotlinVersion
         resolutionStrategy.force 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:' + kotlinVersion
