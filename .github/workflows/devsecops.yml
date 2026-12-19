@@ -69,6 +69,8 @@ jobs:
       - name: Unit tests and dependency inventory
         run: |
           ./gradlew --no-daemon --console=plain :smarttubetv:testStstableDebugUnitTest
+          ./gradlew --no-daemon --console=plain :common:testStstableDebugUnitTest --tests '*PasswordMatchTest'
+          ./gradlew --no-daemon --console=plain :youtubeapi:testStstableDebugUnitTest --tests '*BindParamsTest'
           ./gradlew --no-daemon --console=plain :smarttubetv:dependencies --configuration ststableDebugRuntimeClasspath --write-locks > security-reports/runtime-dependencies.txt
       - name: Resolved Gradle dependency scan and SBOM
         if: ${{ !cancelled() && env.APK_PATH != '' }}
@@ -91,4 +93,6 @@ jobs:
           path: |
             security-reports/
             smarttubetv/build/test-results/
+            common/build/test-results/
+            MediaServiceCore/youtubeapi/build/test-results/
           retention-days: 7
