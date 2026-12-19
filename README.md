@@ -4,14 +4,16 @@ Proyecto experimental de endurecimiento de SmartTube para Android TV. No hay APK
 
 ## Inicio
 
-Desde un clon limpio en Windows, con Git y PowerShell:
+El código upstream está integrado en `develop` con las revisiones fijadas en `security/upstream.lock.json`.
+
+Requisitos: JDK 17, Android SDK 34, Build Tools 30.0.3 y NDK 21.0.6113669.
 
 ```powershell
-git switch develop
-.\scripts\import-upstream.ps1
+.\gradlew.bat :smarttubetv:assembleStstableDebug
 ```
 
-El script importa el historial a una rama local sin ejecutar código upstream. Consulta `security/upstream.lock.json` para la referencia fijada y `docs/BASELINE.md` para hallazgos pendientes.
+El APK de prueba se genera en `smarttubetv/build/outputs/apk/ststable/debug/`. La firma de debug es local e independiente de la firma release. El pipeline en develop ejecuta compilación y análisis sin claves de producción. Los identificadores de cliente upstream requieren variables locales `YT_API_KEY_1` a `YT_API_KEY_4` si la funcionalidad correspondiente las necesita.
+
 
 ## Licencias
 

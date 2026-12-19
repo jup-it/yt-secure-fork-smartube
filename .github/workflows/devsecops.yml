@@ -1,0 +1,86 @@
+name: Develop DevSecOps
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    branches: [develop]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: devsecops-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  source-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Gitleaks
+        run: |
+          mkdir -p security-reports
+          docker run --rm -v "$PWD:/src" -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/src ghcr.io/gitleaks/gitleaks:v8.24.3 git /src --redact=100 --report-format json --report-path /src/security-reports/gitleaks.json
+      - name: Semgrep
+        if: always()
+        run: |
+          mkdir -p security-reports
+          docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.124.0 semgrep scan --config p/security-audit --metrics off --error --json --output security-reports/semgrep.json .
+      - name: Trivy filesystem and SBOM
+        if: always()
+        run: |
+          mkdir -p security-reports
+          docker run --rm -v "$PWD:/src" aquasec/trivy:0.66.0 fs --scanners vuln,misconfig --format json --severity HIGH,CRITICAL --exit-code 1 --output /src/security-reports/trivy.json /src || status=$?
+          docker run --rm -v "$PWD:/src" aquasec/trivy:0.66.0 fs --format cyclonedx --output /src/security-reports/source.cdx.json /src
+          exit "${status:-0}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: source-security-reports
+          path: security-reports/
+          retention-days: 7
+  build-and-analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify Gradle wrapper and prepare Android SDK
+        run: |
+          echo '91a239400bb638f36a1795d8fdf7939d532cdc7d794d1119b7261aac158b1e60  gradle/wrapper/gradle-wrapper.jar' | sha256sum --check
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          sdkmanager 'platforms;android-34' 'build-tools;30.0.3' 'ndk;21.0.6113669'
+      - name: Build independently signed debug APK
+        run: |
+          ./gradlew --no-daemon --console=plain :smarttubetv:assembleStstableDebug
+          mkdir -p security-reports
+          apk=$(find smarttubetv/build/outputs/apk/ststable/debug -name '*universal.apk' -print -quit)
+          test -n "$apk"
+          "$ANDROID_HOME/build-tools/30.0.3/apksigner" verify --verbose --print-certs "$apk" > security-reports/apk-signature.txt
+          "$ANDROID_HOME/build-tools/30.0.3/aapt" dump badging "$apk" > security-reports/apk-badging.txt
+          grep -q "package: name='org.ytsecure.tv'" security-reports/apk-badging.txt
+          sha256sum "$apk" > security-reports/apk-sha256.txt
+          echo "APK_PATH=$apk" >> "$GITHUB_ENV"
+          python scripts/apk-inventory.py "$apk" > security-reports/apk-inventory.json
+      - name: Unit tests and dependency inventory
+        run: |
+          ./gradlew --no-daemon --console=plain :smarttubetv:testStstableDebugUnitTest
+          ./gradlew --no-daemon --console=plain :smarttubetv:dependencies --configuration ststableDebugRuntimeClasspath > security-reports/runtime-dependencies.txt
+      - name: SonarQube Community Build
+        if: ${{ !cancelled() && env.APK_PATH != '' }}
+        run: bash scripts/sonarqube-ci.sh
+      - name: MobSF static APK analysis
+        if: ${{ !cancelled() && env.APK_PATH != '' }}
+        run: bash scripts/mobsf-ci.sh "$APK_PATH"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: build-security-reports
+          path: |
+            security-reports/
+            smarttubetv/build/test-results/
+          retention-days: 7

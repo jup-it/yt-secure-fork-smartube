@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+mkdir -p security-reports
+name="ytsecure-sonar-${GITHUB_RUN_ID:-$$}"
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+# An isolated, disposable server with loopback-only access and no repo credentials.
+sudo sysctl -w vm.max_map_count=524288 >/dev/null
+docker run -d --name "$name" -p 127.0.0.1:9000:9000 -e SONAR_ES_BOOTSTRAP_CHECKS_DISABLE=true sonarqube:community >/dev/null
+for attempt in {1..90}; do
+  if curl -fsS http://127.0.0.1:9000/api/system/status | jq -e '.status == "UP"' >/dev/null; then break; fi
+  sleep 5
+done
+curl -fsS http://127.0.0.1:9000/api/system/status | jq -e '.status == "UP"' >/dev/null
+password=$(openssl rand -hex 24)
+echo "::add-mask::$password"
+# The initial administrator is the documented default for a newly created container.
+curl -fsS -u admin:admin -X POST http://127.0.0.1:9000/api/users/change_password --data-urlencode login=admin --data-urlencode previousPassword=admin --data-urlencode "password=$password" >/dev/null
+token=$(curl -fsS -u "admin:$password" -X POST http://127.0.0.1:9000/api/user_tokens/generate --data-urlencode name=ytsecure-ci | jq -er .token)
+echo "::add-mask::$token"
+binaries=$(find smarttubetv common MediaServiceCore -type d \( -path '*/javac/ststableDebug/classes' -o -path '*/kotlin-classes/ststableDebug' \) -print | paste -sd,)
+test -n "$binaries"
+docker run --rm --network host -u "$(id -u):$(id -g)" -e SONAR_USER_HOME=/tmp/.sonar -e SONAR_HOST_URL=http://127.0.0.1:9000 -e SONAR_TOKEN="$token" -v "$PWD:/usr/src" sonarsource/sonar-scanner-cli:latest -Dsonar.projectKey=yt-secure -Dsonar.sources=smarttubetv/src/main,common/src/main,MediaServiceCore/youtubeapi/src/main -Dsonar.java.binaries="$binaries" -Dsonar.qualitygate.wait=true -Dsonar.scm.disabled=true
