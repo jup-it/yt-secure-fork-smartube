@@ -9,7 +9,7 @@
     <uses-sdk tools:overrideLibrary="
         com.squareup.quickjs,
         androidx.webkit"/>
-    <application>
+    <application android:allowBackup="false">
         <service android:name="com.liskovsoft.youtubeapi.app.nsigsolver.runtime.SignatureRuntimeService"
             android:exported="false"
             android:isolatedProcess="true"
