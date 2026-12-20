@@ -745,8 +745,18 @@ var jsc = (function (meriyah, astring) {
     };
   }
   function getFromPrepared(code) {
-    const resultObj = { n: null, sig: null };
+    if (typeof code !== 'string' || code.length === 0 || code.length > 16 * 1024 * 1024) {
+      throw new Error('Invalid prepared player script');
+    }
+    // Prepared code comes from a verified player origin or the private, versioned cache.
+    // This runtime has no Java callbacks, network or file access.
+    const resultObj = Object.seal({ n: null, sig: null });
     Function('_result', code)(resultObj);
+    for (const name of ['n', 'sig']) {
+      if (resultObj[name] !== null && typeof resultObj[name] !== 'function') {
+        throw new Error('Invalid player solver');
+      }
+    }
     return resultObj;
   }
   function multiTry(generators) {

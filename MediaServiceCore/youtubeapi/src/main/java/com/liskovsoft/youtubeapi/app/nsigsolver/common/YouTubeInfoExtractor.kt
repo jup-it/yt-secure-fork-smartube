@@ -6,7 +6,7 @@ internal object YouTubeInfoExtractor: InfoExtractor() {
     val cache: CacheService = CacheService
 
     fun loadPlayer(playerUrl: String): String = runBlocking {
-        return@runBlocking downloadWebpage(playerUrl, tries = 3, errorMsg = "loadPlayer")
+        return@runBlocking downloadWebpage(playerUrl, tries = 3, errorMsg = "loadPlayer", trustedPlayer = true)
     }
 
     fun loadPlayerSilent(playerUrl: String): String? {
