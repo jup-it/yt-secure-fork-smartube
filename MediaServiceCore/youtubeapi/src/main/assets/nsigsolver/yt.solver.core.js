@@ -744,65 +744,17 @@ var jsc = (function (meriyah, astring) {
       generator: false,
     };
   }
-  function getFromPrepared(code) {
-    if (typeof code !== 'string' || code.length === 0 || code.length > 16 * 1024 * 1024) {
-      throw new Error('Invalid prepared player script');
-    }
-    // Prepared code comes from a verified player origin or the private, versioned cache.
-    // This runtime has no Java callbacks, network or file access.
-    const resultObj = Object.seal({ n: null, sig: null });
-    Function('_result', code)(resultObj);
-    for (const name of ['n', 'sig']) {
-      if (resultObj[name] !== null && typeof resultObj[name] !== 'function') {
-        throw new Error('Invalid player solver');
-      }
-    }
-    return resultObj;
-  }
   function multiTry(generators) {
     return generateArrowFunction(
       `\n(_input) => {\n  const _results = new Set();\n  const errors = [];\n  for (const _generator of ${astring.generate({ type: 'ArrayExpression', elements: generators })}) {\n    try {\n      _results.add(_generator(_input));\n    } catch (e) {\n      errors.push(e);\n    }\n  }\n  if (!_results.size) {\n    throw \`no solutions: \${errors.join(", ")}\`;\n  }\n  if (_results.size !== 1) {\n    throw \`invalid solutions: \${[..._results].map(x => JSON.stringify(x)).join(", ")}\`;\n  }\n  return _results.values().next().value;\n}\n`,
     );
   }
-  function main(input) {
-    const preprocessedPlayer =
-      input.type === 'player'
-        ? preprocessPlayer(input.player)
-        : input.preprocessed_player;
-    const solvers = getFromPrepared(preprocessedPlayer);
-    const responses = input.requests.map((input) => {
-      if (!isOneOf(input.type, 'n', 'sig')) {
-        return { type: 'error', error: `Unknown request type: ${input.type}` };
-      }
-      const solver = solvers[input.type];
-      if (!solver) {
-        return {
-          type: 'error',
-          error: `Failed to extract ${input.type} function`,
-        };
-      }
-      try {
-        return {
-          type: 'result',
-          data: Object.fromEntries(
-            input.challenges.map((challenge) => [challenge, solver(challenge)]),
-          ),
-        };
-      } catch (error) {
-        return {
-          type: 'error',
-          error:
-            error instanceof Error
-              ? `${error.message}\n${error.stack}`
-              : `${error}`,
-        };
-      }
-    });
-    const output = { type: 'result', responses: responses };
-    if (input.type === 'player' && input.output_preprocessed) {
-      output.preprocessed_player = preprocessedPlayer;
+  // Parsing and transformation only. Execution is performed by the isolated solver process.
+  function main(player) {
+    if (typeof player !== 'string' || !player.length || player.length > 16 * 1024 * 1024) {
+      throw new Error('Invalid player source');
     }
-    return output;
+    return preprocessPlayer(player);
   }
   return main;
 })(meriyah, astring);
