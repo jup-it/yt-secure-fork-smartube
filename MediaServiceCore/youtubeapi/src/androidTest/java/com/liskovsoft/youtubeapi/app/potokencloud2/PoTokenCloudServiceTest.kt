@@ -11,6 +11,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Ignore
 import org.junit.Test
@@ -20,9 +21,13 @@ private const val VIDEO_ID = "K04WmBtVsOs"
 @Ignore("Not actual")
 internal class PoTokenCloudServiceTest {
     private lateinit var api: PoTokenCloudApi
+    private lateinit var baseUrls: Array<String>
 
     @Before
     fun setUp() {
+        val endpoint = InstrumentationRegistry.getArguments().getString("poTokenCloudBaseUrl")
+        assumeTrue("An HTTPS test endpoint must be configured", endpoint?.startsWith("https://") == true)
+        baseUrls = arrayOf(requireNotNull(endpoint))
         GlobalPreferences.instance(InstrumentationRegistry.getInstrumentation().context)
         api = RetrofitHelper.create(PoTokenCloudApi::class.java)
     }
@@ -40,7 +45,7 @@ internal class PoTokenCloudServiceTest {
     @Ignore("not used")
     @Test
     fun testHealth() = runBlocking {
-        val tickle = api.healthCheck("${PO_TOKEN_CLOUD_BASE_URLS.random()}/health-check")
+        val tickle = api.healthCheck("${baseUrls.random()}/health-check")
 
         val response = RetrofitHelper.getResponse(tickle)
 
@@ -50,14 +55,14 @@ internal class PoTokenCloudServiceTest {
     private fun getPoToken(): PoTokenResponse? = runBlocking {
         var poToken: PoTokenResponse? = null
 
-        var baseUrl: String = PO_TOKEN_CLOUD_BASE_URLS.random()
-        val retryTimes = PO_TOKEN_CLOUD_BASE_URLS.size
+        var baseUrl: String = baseUrls.random()
+        val retryTimes = baseUrls.size
         for (i in 0 until retryTimes) {
             poToken = RetrofitHelper.get(api.getPoToken(baseUrl, VIDEO_ID))
             if (poToken?.poToken != null)
                 break
 
-            baseUrl = Helpers.getNextValue(PO_TOKEN_CLOUD_BASE_URLS, PO_TOKEN_CLOUD_BASE_URLS[i])
+            baseUrl = Helpers.getNextValue(baseUrls, baseUrls[i])
 
             if (i < (retryTimes - 1))
                 delay(50_000)
