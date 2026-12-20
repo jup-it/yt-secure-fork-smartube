@@ -1,4 +1,4 @@
-package com.liskovsoft.sharedutils.helpers;
+﻿package com.liskovsoft.sharedutils.helpers;
 
 import com.jakewharton.disklrucache.DiskLruCache;
 import com.jakewharton.disklrucache.DiskLruCache.Editor;
@@ -15,7 +15,7 @@ public class CacheHelpers {
         try {
             return cache.get(key) != null;
         } catch (IOException e) {
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
 
         return false;
@@ -33,7 +33,7 @@ public class CacheHelpers {
             editor.set(0, value);
             editor.commit();
         } catch (IOException e) {
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
 
         return Helpers.toStream(value);
@@ -46,7 +46,7 @@ public class CacheHelpers {
                 return snapshot.getInputStream(0);
             }
         } catch (IOException e) {
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
 
         return null;
@@ -61,7 +61,7 @@ public class CacheHelpers {
             cache.close();
         } catch (IOException e) {
             Log.e(TAG, e);
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
     }
 }

@@ -1,4 +1,4 @@
-package com.liskovsoft.smartyoutubetv2.common.exoplayer.errors;
+﻿package com.liskovsoft.smartyoutubetv2.common.exoplayer.errors;
 
 import androidx.annotation.Nullable;
 import com.google.android.exoplayer2.ExoPlaybackException;
@@ -245,7 +245,7 @@ public class TrackErrorFixer extends DefaultMediaSourceEventListener {
                 try {
                     Thread.sleep(10_000);
                 } catch (InterruptedException e) {
-                    e.printStackTrace();
+                    // Exception details are intentionally omitted from production logs.
                 }
             }
         }

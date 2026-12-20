@@ -1,4 +1,4 @@
-package com.liskovsoft.smartyoutubetv2.common.exoplayer.other;
+﻿package com.liskovsoft.smartyoutubetv2.common.exoplayer.other;
 
 import android.content.Context;
 import android.os.Build;
@@ -167,7 +167,7 @@ public class ExoPlayerInitializer {
             try {
                 player.setAudioAttributes(getAudioAttributes(), true);
             } catch (SecurityException e) { // uid 10390 not allowed to perform TAKE_AUDIO_FOCUS
-                e.printStackTrace();
+                // Exception details are intentionally omitted from production logs.
             }
         }
     }
@@ -217,7 +217,7 @@ public class ExoPlayerInitializer {
                 }
             }, null);
         } catch (UnsupportedDrmException e) {
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
 
         return null;

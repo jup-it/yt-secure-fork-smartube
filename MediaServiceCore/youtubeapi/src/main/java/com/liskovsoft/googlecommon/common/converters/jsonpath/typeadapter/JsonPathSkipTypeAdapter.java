@@ -1,4 +1,4 @@
-package com.liskovsoft.googlecommon.common.converters.jsonpath.typeadapter;
+﻿package com.liskovsoft.googlecommon.common.converters.jsonpath.typeadapter;
 
 import com.jayway.jsonpath.ParseContext;
 import com.liskovsoft.googlecommon.common.converters.jsonpath.typeadapter.JsonPathTypeAdapter;
@@ -31,7 +31,7 @@ public class JsonPathSkipTypeAdapter<T> extends JsonPathTypeAdapter<T> {
         try {
             reader.readLine(); // this will read the first line
         } catch (IOException e) {
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
 
         return new ReaderInputStream(reader, "UTF-8");

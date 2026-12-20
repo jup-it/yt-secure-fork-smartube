@@ -1,4 +1,4 @@
-package com.liskovsoft.smartyoutubetv2.common.misc;
+﻿package com.liskovsoft.smartyoutubetv2.common.misc;
 
 import com.liskovsoft.sharedutils.helpers.Helpers;
 
@@ -18,7 +18,7 @@ public class ZipHelper {
             zipFolderRecursive(sourceFolder, sourceFolder, zipOut, backupPatterns);
             return true;
         } catch (IOException e) {
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
             return false;
         }
     }
@@ -87,7 +87,7 @@ public class ZipHelper {
             }
             return true;
         } catch (IOException e) {
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
             return false;
         }
     }
@@ -107,7 +107,7 @@ public class ZipHelper {
             }
 
         } catch (IOException e) {
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
 
         return false;

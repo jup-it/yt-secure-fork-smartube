@@ -1,4 +1,4 @@
-package com.liskovsoft.smartyoutubetv2.tv.ui.widgets.speedmarquee;
+﻿package com.liskovsoft.smartyoutubetv2.tv.ui.widgets.speedmarquee;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
@@ -83,7 +83,7 @@ public class SpeedMarquee extends TextView {
                 onGlobalLayoutListener = null;
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
     }
 

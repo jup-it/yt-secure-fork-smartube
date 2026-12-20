@@ -1,4 +1,4 @@
-package com.liskovsoft.smartyoutubetv2.common.misc;
+﻿package com.liskovsoft.smartyoutubetv2.common.misc;
 
 import android.annotation.SuppressLint;
 import android.content.BroadcastReceiver;
@@ -23,7 +23,7 @@ public class RemoteControlReceiver extends BroadcastReceiver {
             Utils.updateRemoteControlService(context);
         } catch (Exception e) {
             // ForegroundServiceStartNotAllowedException: startForegroundService() not allowed due to mAllowStartForeground false (Android 12)
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
     }
 }

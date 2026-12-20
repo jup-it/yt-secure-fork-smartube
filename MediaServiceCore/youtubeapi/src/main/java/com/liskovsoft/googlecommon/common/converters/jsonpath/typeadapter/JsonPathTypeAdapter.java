@@ -1,4 +1,4 @@
-package com.liskovsoft.googlecommon.common.converters.jsonpath.typeadapter;
+﻿package com.liskovsoft.googlecommon.common.converters.jsonpath.typeadapter;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
@@ -103,7 +103,7 @@ public class JsonPathTypeAdapter<T> {
                 }
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
 
         return done ? obj : null;

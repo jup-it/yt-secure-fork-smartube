@@ -1,4 +1,4 @@
-package com.liskovsoft.sharedutils.locale;
+﻿package com.liskovsoft.sharedutils.locale;
 
 import android.content.Context;
 import android.content.res.Configuration;
@@ -45,7 +45,7 @@ public class LocaleUpdater {
             return createLocale();
         } catch (NullPointerException e) {
             // NullPointerException: com.liskovsoft.sharedutils.locale.LocaleUtility.getCurrentLocale (LocaleUtility.java:772)
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
 
         return null;

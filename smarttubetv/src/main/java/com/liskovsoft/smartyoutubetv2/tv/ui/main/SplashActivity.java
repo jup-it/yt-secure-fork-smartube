@@ -1,4 +1,4 @@
-package com.liskovsoft.smartyoutubetv2.tv.ui.main;
+﻿package com.liskovsoft.smartyoutubetv2.tv.ui.main;
 
 import android.content.Intent;
 import android.os.Bundle;
@@ -50,7 +50,7 @@ public class SplashActivity extends MotherActivity implements SplashView {
             finish();
         } catch (NullPointerException e) {
             // NullPointerException: Attempt to invoke virtual method 'void com.android.server.wm.DisplayContent.moveStack(com.android.server.wm.TaskStack, boolean)'
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
     }
 }

@@ -1,4 +1,4 @@
-package com.liskovsoft.sharedutils.helpers;
+﻿package com.liskovsoft.sharedutils.helpers;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -105,7 +105,7 @@ public final class Helpers {
     public static final String NON_BREAKING_SPACE = "\u00A0";
     public static final String SPEECH = "\uD83D\uDDE8";
     public static final String SPEAKER = "\uD83D\uDD08";
-    //public static final String HOURGLASS = "⌛";
+    //public static final String HOURGLASS = "âŒ›";
     public static final String HOURGLASS = "\u231B";
 
     /**
@@ -936,7 +936,7 @@ public final class Helpers {
             context.getApplicationContext().startActivity(intent);
         } catch (ActivityNotFoundException | NullPointerException e) {
             // NullPointerException: Attempt to get length of null array
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
     }
 
@@ -1020,7 +1020,7 @@ public final class Helpers {
             try {
                 context.getWindow().addFlags(LayoutParams.FLAG_KEEP_SCREEN_ON);
             } catch (ArrayIndexOutOfBoundsException e) { // A rare unknown crash (length=0; index=16)
-                e.printStackTrace();
+                // Exception details are intentionally omitted from production logs.
             }
         });
     }
@@ -1193,7 +1193,7 @@ public final class Helpers {
                     InputMethodManager.class.getMethod("getInputMethodWindowVisibleHeight").invoke(inputMethodManager);
             return height != null && ((int) height) > 0;
         } catch (Exception e) {
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
             return false;
         }
     }
@@ -1220,7 +1220,7 @@ public final class Helpers {
                 f1.setInt(these, value);
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
     }
 
@@ -1238,7 +1238,7 @@ public final class Helpers {
                 f1.setLong(these, value);
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
     }
 
@@ -1256,7 +1256,7 @@ public final class Helpers {
                 f1.set(these, value);
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
     }
 
@@ -1269,7 +1269,7 @@ public final class Helpers {
                 return f1.get(these);
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
 
         return null;
@@ -1798,7 +1798,7 @@ public final class Helpers {
         try {
             urlDecoded = URLDecoder.decode(urlDecoded, "UTF-8");
         } catch (UnsupportedEncodingException e) {
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
         return urlDecoded;
     }
@@ -1807,7 +1807,7 @@ public final class Helpers {
         try {
             anyString = URLEncoder.encode(anyString, "UTF-8");
         } catch (UnsupportedEncodingException e) {
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
         return anyString;
     }
@@ -1819,7 +1819,7 @@ public final class Helpers {
             URI uri = new URI(url);
             result = uri.getHost();
         } catch (URISyntaxException e) {
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
 
         return result;
@@ -1858,7 +1858,7 @@ public final class Helpers {
             }
         } catch (UnsupportedOperationException e) { // read only collection
             removed = null;
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
 
         return removed;
@@ -1980,7 +1980,7 @@ public final class Helpers {
             list.clear();
             list.addAll(set);
         } catch (UnsupportedOperationException e) { // read only collection
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
     }
 
@@ -2074,7 +2074,7 @@ public final class Helpers {
     }
 
     /**
-     * Implementing Fisher–Yates shuffle
+     * Implementing Fisherâ€“Yates shuffle
      */
     public static <T> T[] shuffleArray(T[] arr) {
         if (arr == null || arr.length == 0) {
@@ -2290,7 +2290,7 @@ public final class Helpers {
             return word;
         }
 
-        return word.toLowerCase().replace("ё", "е");
+        return word.toLowerCase().replace("Ñ‘", "Ðµ");
     }
 
     public static String ellipsize(String str, int maxLen) {

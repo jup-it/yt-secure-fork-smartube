@@ -1,4 +1,4 @@
-package com.liskovsoft.googlecommon.common.helpers;
+﻿package com.liskovsoft.googlecommon.common.helpers;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -118,12 +118,12 @@ public class RetrofitHelper {
             return wrapper.execute();
         } catch (ConnectException e) {
             // ConnectException - server is down or address is banned (returnyoutubedislikeapi.com)
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         } catch (IOException e) {
             // SocketException - no internet
             // InterruptedIOException - Thread interrupted. Thread died!!
             // UnknownHostException: Unable to resolve host (DNS error) Thread died?
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
             throw new IllegalStateException(e); // notify caller about network condition
         }
 

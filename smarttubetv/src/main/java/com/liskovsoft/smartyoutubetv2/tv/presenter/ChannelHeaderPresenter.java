@@ -1,4 +1,4 @@
-package com.liskovsoft.smartyoutubetv2.tv.presenter;
+﻿package com.liskovsoft.smartyoutubetv2.tv.presenter;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
@@ -331,7 +331,7 @@ public class ChannelHeaderPresenter extends RowPresenter {
                 try {
                     SpeechUtil.redirectUserToGoogleAppOnPlayStore(mContext);
                 } catch (ActivityNotFoundException e) {
-                    e.printStackTrace();
+                    // Exception details are intentionally omitted from production logs.
                 }
             }
         }
@@ -397,7 +397,7 @@ public class ChannelHeaderPresenter extends RowPresenter {
         try {
             Speech.getInstance().stopListening();
         } catch (IllegalArgumentException | NoSuchMethodError e) { // Speech service not registered/Android 4 (no such method)
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
     }
 

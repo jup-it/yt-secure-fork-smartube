@@ -1,4 +1,4 @@
-package com.liskovsoft.smartyoutubetv2.tv.ui.webbrowser;
+﻿package com.liskovsoft.smartyoutubetv2.tv.ui.webbrowser;
 
 import android.os.Bundle;
 
@@ -19,7 +19,7 @@ public class WebBrowserActivity extends LeanbackActivity {
         try {
             setContentView(R.layout.fragment_webbrowser);
         } catch (Exception e) {
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
             MessageHelpers.showMessage(this, e.getMessage());
             finish();
         }

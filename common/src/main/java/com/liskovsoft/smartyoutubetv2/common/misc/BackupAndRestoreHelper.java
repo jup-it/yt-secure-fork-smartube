@@ -1,4 +1,4 @@
-package com.liskovsoft.smartyoutubetv2.common.misc;
+﻿package com.liskovsoft.smartyoutubetv2.common.misc;
 
 import android.app.Activity;
 import android.content.Context;
@@ -81,7 +81,7 @@ public class BackupAndRestoreHelper implements OnResult {
         //    openFileManager(uri);
         //} catch (Exception e) {
         //    // Activity launch may fail if called from background (e.g. WorkManager)
-        //    e.printStackTrace();
+        //    // Exception details are intentionally omitted from production logs.
         //}
     }
 
@@ -205,7 +205,7 @@ public class BackupAndRestoreHelper implements OnResult {
                 onSuccess.run();
             }
         } catch (Exception ex) {
-            ex.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
             if (onError != null) {
                 onError.onError(ex);
             }
@@ -247,7 +247,7 @@ public class BackupAndRestoreHelper implements OnResult {
             out.close();
 
         } catch (Exception e) {
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
             throw new IllegalStateException("Failed to copyUriToDir", e);
         }
     }
@@ -267,7 +267,7 @@ public class BackupAndRestoreHelper implements OnResult {
             out.close();
 
         } catch (Exception e) {
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
             throw new IllegalStateException("Failed to copyUriToFile", e);
         }
     }

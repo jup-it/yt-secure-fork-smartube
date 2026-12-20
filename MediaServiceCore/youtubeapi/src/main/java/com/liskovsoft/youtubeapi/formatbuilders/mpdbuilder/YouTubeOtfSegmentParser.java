@@ -1,4 +1,4 @@
-package com.liskovsoft.youtubeapi.formatbuilders.mpdbuilder;
+﻿package com.liskovsoft.youtubeapi.formatbuilders.mpdbuilder;
 
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.sharedutils.okhttp.OkHttpManager;
@@ -49,7 +49,7 @@ public class YouTubeOtfSegmentParser {
             }
         } catch (Exception e) {
             Log.e(TAG, e.getMessage());
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
             result = null;
         }
 
@@ -90,7 +90,7 @@ public class YouTubeOtfSegmentParser {
             }
         } catch (IOException e) {
             Log.e(TAG, e.getMessage());
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
 
         return result;

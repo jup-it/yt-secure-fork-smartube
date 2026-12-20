@@ -1,4 +1,4 @@
-package com.liskovsoft.smartyoutubetv2.common.app.models.data;
+﻿package com.liskovsoft.smartyoutubetv2.common.app.models.data;
 
 import com.liskovsoft.mediaserviceinterfaces.data.ChapterItem;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
@@ -426,7 +426,7 @@ public class VideoGroup {
             // ConcurrentModificationException fix?
             mVideos.remove(video);
         } catch (UnsupportedOperationException | ConcurrentModificationException e) { // read only collection
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
     }
 
@@ -434,7 +434,7 @@ public class VideoGroup {
         try {
             return mVideos == null || mVideos.isEmpty() || (mVideos.size() == 1 && mVideos.get(0).isContinuation());
         } catch (ConcurrentModificationException e) {
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
 
         return true;

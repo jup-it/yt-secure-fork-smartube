@@ -1,4 +1,4 @@
-package com.liskovsoft.smartyoutubetv2.common.utils;
+﻿package com.liskovsoft.smartyoutubetv2.common.utils;
 
 import javax.net.ssl.HttpsURLConnection;
 import javax.net.ssl.SSLContext;
@@ -24,7 +24,7 @@ public class HttpURLConnectionUtils {
             sslContext.init(null, null, null);
             sslContext.createSSLEngine();
         } catch (NoSuchAlgorithmException | KeyManagementException e) {
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
     }
 
@@ -35,7 +35,7 @@ public class HttpURLConnectionUtils {
         try {
             HttpsURLConnection.setDefaultSSLSocketFactory(new MyCustomSSLSocketFactory());
         } catch (NoSuchAlgorithmException | KeyManagementException e) {
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
     }
 
