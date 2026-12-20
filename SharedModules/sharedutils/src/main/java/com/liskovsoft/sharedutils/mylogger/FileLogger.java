@@ -10,7 +10,6 @@ import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.sharedutils.helpers.PermissionHelpers;
 
-import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileWriter;
@@ -70,7 +69,7 @@ class FileLogger extends MyLogger {
             buf.newLine();
         } catch (Exception e) {
             //MessageHelpers.showMessage(mContext, "Can't initialize log file " + e.getMessage());
-            e.printStackTrace();
+            mFallbackLogger.e("FileLogger", "Unable to append to the protected application log");
         }
     }
 
@@ -115,45 +114,13 @@ class FileLogger extends MyLogger {
         append("----------------------------------------------------");
     }
 
-    private void writeLogcatHeader() {
-        append("---------------------------------------");
-        append("------- STARTING LOGCAT DUMP ----------");
-        append("---------------------------------------");
-    }
-
-    private void writeLogcatFooter() {
-        append("---------------------------------------");
-        append("-------- ENDING LOGCAT DUMP -----------");
-        append("---------------------------------------");
-    }
-
-    private void dumpLogcat() {
-        writeLogcatHeader();
-
-        try {
-            BufferedReader bufferedReader = Helpers.exec("logcat", "-d"); // dump logcat content
-
-            String line;
-            while ((line = bufferedReader.readLine()) != null){
-                append(line);
-            }
-
-            Helpers.exec("logcat", "-c"); // clear logcat
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-
-        writeLogcatFooter();
-    }
-
     @Override
     public void flush() {
         if (mWriter != null) {
             try {
-                dumpLogcat();
                 mWriter.flush();
             } catch (IOException e) {
-                e.printStackTrace();
+                mFallbackLogger.e("FileLogger", "Unable to flush the protected application log");
             }
         }
     }

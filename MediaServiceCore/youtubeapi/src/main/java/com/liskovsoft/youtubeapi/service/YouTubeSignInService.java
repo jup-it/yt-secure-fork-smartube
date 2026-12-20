@@ -34,7 +34,7 @@ public class YouTubeSignInService implements SignInService {
                 updateAuthHeadersIfNeeded();
             } catch (Exception e) {
                 // Host not found
-                e.printStackTrace();
+                Log.w(TAG, "Unable to refresh authentication state");
             }
         });
     }

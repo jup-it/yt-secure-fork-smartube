@@ -60,7 +60,7 @@ public class OAuth2AccountManager extends OAuth2AccountManagerBase {
                 updateAuthHeadersIfNeeded();
             } catch (Exception e) {
                 // Host not found
-                e.printStackTrace();
+                Log.w(TAG, "Unable to initialize authentication headers");
             }
         });
     }
