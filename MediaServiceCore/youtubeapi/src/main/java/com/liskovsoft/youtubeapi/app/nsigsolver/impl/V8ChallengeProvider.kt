@@ -1,6 +1,7 @@
 package com.liskovsoft.youtubeapi.app.nsigsolver.impl
 
 import android.os.SystemClock
+import com.liskovsoft.youtubeapi.app.security.TrustedScriptSource
 import com.eclipsesource.v8.V8
 import com.eclipsesource.v8.V8ScriptExecutionException
 import com.eclipsesource.v8.V8Value
@@ -178,6 +179,9 @@ internal object V8ChallengeProvider: JsRuntimeChalBaseJCP() {
      * Compiled once, run by each solve (see [SOLVE_FUNCTION_SCRIPT])
      */
     private fun loadSolvers(preprocessed: String): Boolean {
+        if (preprocessed.isBlank() || preprocessed.length.toLong() > TrustedScriptSource.MAX_PLAYER_BYTES) {
+            return false
+        }
         try {
             runV8With(PREPROCESSED_GLOBAL, preprocessed,
                 "var webSolverFactory = new Function('_result', $PREPROCESSED_GLOBAL);\n$SOLVE_FUNCTION_SCRIPT")

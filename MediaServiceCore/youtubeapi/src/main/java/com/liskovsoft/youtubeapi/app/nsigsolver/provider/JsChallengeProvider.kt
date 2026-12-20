@@ -1,12 +1,18 @@
 package com.liskovsoft.youtubeapi.app.nsigsolver.provider
 
 import com.liskovsoft.youtubeapi.app.nsigsolver.common.YouTubeInfoExtractor
+import com.liskovsoft.youtubeapi.app.security.TrustedScriptSource
 
 internal abstract class JsChallengeProvider {
     protected val ie = YouTubeInfoExtractor
     protected abstract val supportedTypes: List<JsChallengeType>
 
     private fun validateRequest(request: JsChallengeRequest) {
+        try {
+            TrustedScriptSource.requirePlayerUrl(request.input.playerUrl)
+        } catch (e: IllegalArgumentException) {
+            throw JsChallengeProviderRejectedRequest("Invalid source for player challenge", e)
+        }
         // Validate request using built-in settings
         if (request.type !in supportedTypes) {
             throw JsChallengeProviderRejectedRequest("JS Challenge type ${request.type} is not supported by the provider ${this::class.simpleName}")
