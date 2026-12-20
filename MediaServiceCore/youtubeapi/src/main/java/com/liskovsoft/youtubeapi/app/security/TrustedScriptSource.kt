@@ -28,13 +28,15 @@ internal object TrustedScriptSource {
         return url
     }
 
-    fun download(url: HttpUrl, maxBytes: Long): String {
+    fun download(url: HttpUrl, maxBytes: Long): String =
+        requestText(Request.Builder().url(url).build(), maxBytes)
+
+    fun requestText(request: Request, maxBytes: Long): String {
         // Disallow redirects of executable content, including HTTPS redirects to another origin.
         val client = OkHttpManager.instance().client.newBuilder()
             .followRedirects(false)
             .followSslRedirects(false)
             .build()
-        val request = Request.Builder().url(url).build()
         return client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IOException("Script download failed: HTTP ${response.code}")
             val body = response.body ?: throw IOException("Empty script response")

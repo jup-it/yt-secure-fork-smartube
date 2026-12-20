@@ -11,7 +11,10 @@ import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 import com.liskovsoft.googlecommon.common.helpers.ConnectionErrors
 import com.liskovsoft.sharedutils.mylogger.Log
-import com.liskovsoft.sharedutils.okhttp.OkHttpManager
+import com.liskovsoft.youtubeapi.app.potokennp2.misc.quoteJson
+import com.liskovsoft.youtubeapi.app.potokennp2.misc.requestBotGuardText
+import com.liskovsoft.youtubeapi.app.potokennp2.misc.restrictBotGuardAccess
+import java.util.concurrent.atomic.AtomicBoolean
 import com.liskovsoft.youtubeapi.app.potokennp2.core.BadWebViewException
 import com.liskovsoft.youtubeapi.app.potokennp2.core.PoTokenException
 import com.liskovsoft.youtubeapi.app.potokennp2.core.PoTokenGenerator
@@ -54,13 +57,17 @@ internal class PoTokenWebView private constructor(
      */
     private var isClosed = false
 
+    private val challengeStarted = AtomicBoolean()
+    private val challengeResponseAccepted = AtomicBoolean()
+
     //region Initialization
     init {
+        webView.restrictBotGuardAccess()
         val webViewSettings = webView.settings
         //noinspection SetJavaScriptEnabled we want to use JavaScript!
         webViewSettings.javaScriptEnabled = true
         // MOD: fix AbstractMethodError (Android 8/9)
-        setSafeBrowsingEnabled(webViewSettings, false)
+        setSafeBrowsingEnabled(webViewSettings, true)
 
         webViewSettings.userAgentString = USER_AGENT
         webViewSettings.blockNetworkLoads = true // the WebView does not need internet access
@@ -137,6 +144,7 @@ internal class PoTokenWebView private constructor(
      */
     @JavascriptInterface
     fun downloadAndRunBotguard() {
+        if (!challengeStarted.compareAndSet(false, true)) return
         keepInitError { downloadAndRunBotguardInt() }
     }
 
@@ -145,7 +153,7 @@ internal class PoTokenWebView private constructor(
 
         val responseBody = makeBotguardServiceRequest(
             "https://www.youtube.com/api/jnn/v1/Create",
-            "[ \"$REQUEST_KEY\" ]",
+            "[ ${quoteJson(REQUEST_KEY)} ]",
         ) ?: return
 
         val parsedChallengeData = parseChallengeData(responseBody)
@@ -153,7 +161,7 @@ internal class PoTokenWebView private constructor(
         runOnMainThread {
             webView.evaluateJavascriptLegacy(
                 """try {
-                    data = $parsedChallengeData
+                    data = JSON.parse(${quoteJson(parsedChallengeData)})
                     runBotGuard(data).then(function (result) {
                         this.webPoSignalOutput = result.webPoSignalOutput
                         $JS_INTERFACE.onRunBotguardResult(result.botguardResponse)
@@ -185,6 +193,11 @@ internal class PoTokenWebView private constructor(
      */
     @JavascriptInterface
     fun onRunBotguardResult(botguardResponse: String) {
+        if (!challengeStarted.get() || !challengeResponseAccepted.compareAndSet(false, true)) return
+        if (botguardResponse.isBlank() || botguardResponse.length > 4 * 1024 * 1024) {
+            onInitializationErrorCloseAndCancel(PoTokenException("Invalid BotGuard response"))
+            return
+        }
         keepInitError { onRunBotguardResultInt(botguardResponse) }
     }
 
@@ -193,7 +206,7 @@ internal class PoTokenWebView private constructor(
 
         val responseBody = makeBotguardServiceRequest(
             "https://www.youtube.com/api/jnn/v1/GenerateIT",
-            "[ \"$REQUEST_KEY\", \"$botguardResponse\" ]",
+            "[ ${quoteJson(REQUEST_KEY)}, ${quoteJson(botguardResponse)} ]",
         ) ?: return
 
         Log.d(TAG, "GenerateIT response: $responseBody")
@@ -255,11 +268,11 @@ internal class PoTokenWebView private constructor(
                             if (i != 0) poTokenU8String += ","
                             poTokenU8String += poTokenU8[i]
                         }
-                        $JS_INTERFACE.onObtainPoTokenResult("$identifier", poTokenU8String)
+                        $JS_INTERFACE.onObtainPoTokenResult(${quoteJson(identifier)}, poTokenU8String)
                         poTokenU8 = null
                         poTokenU8String = null
                     } catch (error) {
-                        $JS_INTERFACE.onObtainPoTokenError("$identifier", error + "\n" + error.stack)
+                        $JS_INTERFACE.onObtainPoTokenError(${quoteJson(identifier)}, error + "\n" + error.stack)
                     }""",
                 null
             )
@@ -289,6 +302,7 @@ internal class PoTokenWebView private constructor(
      */
     @JavascriptInterface
     fun onObtainPoTokenResult(identifier: String, poTokenU8: String) {
+        if (identifier.length > 4096 || poTokenU8.length > 65536) return
         Log.d(TAG, "Generated poToken (before decoding): identifier=$identifier poTokenU8=$poTokenU8")
         val poToken = u8ToBase64(poTokenU8)
 
@@ -349,31 +363,23 @@ internal class PoTokenWebView private constructor(
         url: String,
         data: String
     ): String? {
-        val response = OkHttpManager.instance().doPostRequest(
-            url,
-            mapOf(
-                // replace the downloader user agent
-                "User-Agent" to USER_AGENT,
-                "Accept" to "application/json",
-                "Content-Type" to "application/json+protobuf",
-                "x-goog-api-key" to GOOGLE_API_KEY,
-                "x-user-agent" to "grpc-web-javascript/0.1",
-            ),
-            data,
+        return try {
+            requestBotGuardText(
+                url,
+                mapOf(
+                    // replace the downloader user agent
+                    "User-Agent" to USER_AGENT,
+                    "Accept" to "application/json",
+                    "Content-Type" to "application/json+protobuf",
+                    "x-goog-api-key" to GOOGLE_API_KEY,
+                    "x-user-agent" to "grpc-web-javascript/0.1",
+                ),
+                data
+            )
+        } catch (e: Exception) {
+            onInitializationErrorCloseAndCancel(e)
             null
-        )
-
-        val httpCode = response.code
-
-        if (httpCode != 200) {
-            onInitializationErrorCloseAndCancel(PoTokenException("Invalid response code: $httpCode"))
         }
-
-        if (response.body == null) {
-            onInitializationErrorCloseAndCancel(PoTokenException("Response body is empty. Response code: $httpCode"))
-        }
-
-        return response.body?.string()
     }
 
     /**

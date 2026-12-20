@@ -3,17 +3,52 @@ package com.liskovsoft.youtubeapi.app.potokennp2.misc
 import com.grack.nanojson.JsonObject
 import com.grack.nanojson.JsonParser
 import com.grack.nanojson.JsonWriter
-import com.liskovsoft.sharedutils.okhttp.OkHttpManager
+import com.liskovsoft.youtubeapi.app.security.TrustedScriptSource
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import com.liskovsoft.youtubeapi.app.potokennp2.core.PoTokenException
 import okio.ByteString.Companion.decodeBase64
 import okio.ByteString.Companion.toByteString
 import java.util.regex.Pattern
+
+private const val MAX_CHALLENGE_BYTES = 16L * 1024 * 1024
+private const val MAX_INTERPRETER_BYTES = 4L * 1024 * 1024
+private val botGuardApiHosts = setOf("www.youtube.com", "jnn-pa.googleapis.com")
+private val interpreterHosts = setOf("www.youtube.com", "youtube.com", "www.google.com", "www.gstatic.com", "gstatic.com")
+private val globalNamePattern = Regex("[A-Za-z_$][A-Za-z0-9_$]{0,127}")
+
+internal fun requestBotGuardText(url: String, headers: Map<String, String>, data: String?): String {
+    val target = TrustedScriptSource.requireHttps(url, botGuardApiHosts)
+    val request = Request.Builder().url(target)
+    headers.forEach { (name, value) -> request.header(name, value) }
+    if (data != null) request.post(data.toRequestBody(null))
+    return TrustedScriptSource.requestText(request.build(), MAX_CHALLENGE_BYTES)
+}
+
+private fun getTrustedInterpreter(rawUrl: String): String {
+    val url = TrustedScriptSource.requireHttps(
+        if (rawUrl.startsWith("//")) "https:$rawUrl" else rawUrl, interpreterHosts)
+    require(url.encodedPath.endsWith(".js")) { "Unexpected BotGuard interpreter path" }
+    return TrustedScriptSource.download(url, MAX_INTERPRETER_BYTES)
+}
+
+private fun validateChallenge(program: String, globalName: String, script: String) {
+    require(globalNamePattern.matches(globalName)) { "Invalid BotGuard global name" }
+    require(program.isNotBlank() && program.length.toLong() <= MAX_INTERPRETER_BYTES) { "Invalid BotGuard program" }
+    require(script.isNotBlank() && script.length.toLong() <= MAX_INTERPRETER_BYTES) { "Invalid BotGuard interpreter" }
+}
+
+internal fun normalizeBotGuardConfig(raw: String): String? = runCatching {
+    require(raw.length.toLong() <= MAX_CHALLENGE_BYTES)
+    JsonWriter.string(JsonParser.`object`().from(raw))
+}.getOrNull()
 
 /**
  * Parses the raw challenge data obtained from the Create endpoint and returns an object that can be
  * embedded in a JavaScript snippet.
  */
 internal fun parseChallengeData(rawChallengeData: String): String {
+    require(rawChallengeData.length.toLong() <= MAX_CHALLENGE_BYTES) { "Challenge exceeds size limit" }
     val scrambled = JsonParser.array().from(rawChallengeData)
 
     val challengeData = if (scrambled.size > 1 && scrambled.isString(1)) {
@@ -34,8 +69,12 @@ internal fun parseChallengeData(rawChallengeData: String): String {
     val globalName = challengeData.getString(5)
     val clientExperimentsStateBlob = challengeData.getString(7)
 
-    val privateDoNotAccessOrElseSafeScriptWrappedValue = challengeData.getArray(1, null)?.find { it is String }
-    val privateDoNotAccessOrElseTrustedResourceUrlWrappedValue = challengeData.getArray(2, null)?.find { it is String }
+    val privateDoNotAccessOrElseTrustedResourceUrlWrappedValue = challengeData.getArray(2, null)?.find { it is String } as? String
+    val privateDoNotAccessOrElseSafeScriptWrappedValue =
+        challengeData.getArray(1, null)?.find { it is String } as? String
+            ?: privateDoNotAccessOrElseTrustedResourceUrlWrappedValue?.let(::getTrustedInterpreter)
+            ?: throw PoTokenException("Missing BotGuard interpreter")
+    validateChallenge(program, globalName, privateDoNotAccessOrElseSafeScriptWrappedValue)
 
     return JsonWriter.string(
         JsonObject.builder()
@@ -57,6 +96,7 @@ internal fun parseChallengeData(rawChallengeData: String): String {
  * embedded in a JavaScript snippet.
  */
 internal fun parseDescrambledChallengeData(rawChallengeData: String): String {
+    require(rawChallengeData.length.toLong() <= MAX_CHALLENGE_BYTES) { "Challenge exceeds size limit" }
     val root = JsonParser.`object`().from(rawChallengeData)
     val bgChallenge = root.getObject("bgChallenge")
 
@@ -69,8 +109,8 @@ internal fun parseDescrambledChallengeData(rawChallengeData: String): String {
         .getObject("interpreterUrl")
         .getString("privateDoNotAccessOrElseTrustedResourceUrlWrappedValue")
     val privateDoNotAccessOrElseSafeScriptWrappedValue =
-        OkHttpManager.instance().doGetRequest("https:$privateDoNotAccessOrElseTrustedResourceUrlWrappedValue").body?.string()
-            ?: throw PoTokenException("Empty response body")
+        getTrustedInterpreter(privateDoNotAccessOrElseTrustedResourceUrlWrappedValue)
+    validateChallenge(program, globalName, privateDoNotAccessOrElseSafeScriptWrappedValue)
 
     return JsonWriter.string(
         JsonObject.builder()
@@ -150,7 +190,7 @@ internal fun parseLooseJSON(looseJson: String): Map<String, String> {
     return result
 }
 
-private fun quoteJson(value: String): String =
+internal fun quoteJson(value: String): String =
     buildString {
         append('"')
         for (char in value) {
@@ -162,6 +202,8 @@ private fun quoteJson(value: String): String =
                 '\n' -> append("\\n")
                 '\r' -> append("\\r")
                 '\t' -> append("\\t")
+                '\u2028' -> append("\\u2028")
+                '\u2029' -> append("\\u2029")
                 else -> {
                     if (char.code < 0x20) {
                         // Securely escape raw control chars to match RFC spec

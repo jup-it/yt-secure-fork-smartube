@@ -10,6 +10,8 @@ import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
 import androidx.annotation.Keep
 import androidx.annotation.MainThread
 import androidx.annotation.RequiresApi
@@ -127,6 +129,23 @@ internal fun WebView.evaluateJavascriptLegacy(script: String, resultCallback: Va
  * to the launcher within 2 s (2026-11-19, yuliskov/SmartTube#6506). [onGone] runs on the main thread, and the WebView can only be
  * destroyed after it (see destroyBotGuard). Android 7 has no such callback.
  */
+internal fun WebView.restrictBotGuardAccess() {
+    settings.allowFileAccess = false
+    settings.allowContentAccess = false
+    settings.allowFileAccessFromFileURLs = false
+    settings.allowUniversalAccessFromFileURLs = false
+    settings.javaScriptCanOpenWindowsAutomatically = false
+    settings.setSupportMultipleWindows(false)
+    settings.blockNetworkLoads = true
+    if (Build.VERSION.SDK_INT >= 21) settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+    webViewClient = RestrictedBotGuardClient()
+}
+
+private open class RestrictedBotGuardClient : WebViewClient() {
+    override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean = true
+    override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean = true
+}
+
 internal fun WebView.onRendererGone(onGone: (didCrash: Boolean) -> Unit) {
     if (Build.VERSION.SDK_INT >= 26) {
         webViewClient = RendererGoneClient(onGone)
@@ -134,7 +153,7 @@ internal fun WebView.onRendererGone(onGone: (didCrash: Boolean) -> Unit) {
 }
 
 @RequiresApi(26)
-private class RendererGoneClient(private val onGone: (didCrash: Boolean) -> Unit) : WebViewClient() {
+private class RendererGoneClient(private val onGone: (didCrash: Boolean) -> Unit) : RestrictedBotGuardClient() {
     // Nullable: a null from the platform would throw here, and the app would die with the renderer after all
     override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
         onGone(detail?.didCrash() ?: true)
