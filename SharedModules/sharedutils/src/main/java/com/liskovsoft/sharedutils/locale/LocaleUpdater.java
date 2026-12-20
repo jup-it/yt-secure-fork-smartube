@@ -1,4 +1,4 @@
-﻿package com.liskovsoft.sharedutils.locale;
+package com.liskovsoft.sharedutils.locale;
 
 import android.content.Context;
 import android.content.res.Configuration;

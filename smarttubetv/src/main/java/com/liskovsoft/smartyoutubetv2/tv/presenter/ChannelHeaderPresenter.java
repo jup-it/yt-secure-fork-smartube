@@ -1,4 +1,4 @@
-﻿package com.liskovsoft.smartyoutubetv2.tv.presenter;
+package com.liskovsoft.smartyoutubetv2.tv.presenter;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;

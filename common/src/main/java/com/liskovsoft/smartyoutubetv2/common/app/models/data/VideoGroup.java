@@ -1,4 +1,4 @@
-﻿package com.liskovsoft.smartyoutubetv2.common.app.models.data;
+package com.liskovsoft.smartyoutubetv2.common.app.models.data;
 
 import com.liskovsoft.mediaserviceinterfaces.data.ChapterItem;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;

@@ -1,4 +1,4 @@
-﻿package com.liskovsoft.sharedutils.helpers;
+package com.liskovsoft.sharedutils.helpers;
 
 import android.os.Build;
 

@@ -1,4 +1,4 @@
-﻿package com.liskovsoft.smartyoutubetv2.common.utils;
+package com.liskovsoft.smartyoutubetv2.common.utils;
 
 import javax.net.ssl.HttpsURLConnection;
 import javax.net.ssl.SSLContext;

@@ -1,4 +1,4 @@
-﻿package com.liskovsoft.googlecommon.common.converters.regexp.typeadapter;
+package com.liskovsoft.googlecommon.common.converters.regexp.typeadapter;
 
 import android.content.Context;
 import com.jayway.jsonpath.PathNotFoundException;

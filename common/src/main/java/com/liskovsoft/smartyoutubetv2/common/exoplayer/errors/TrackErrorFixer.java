@@ -1,4 +1,4 @@
-﻿package com.liskovsoft.smartyoutubetv2.common.exoplayer.errors;
+package com.liskovsoft.smartyoutubetv2.common.exoplayer.errors;
 
 import androidx.annotation.Nullable;
 import com.google.android.exoplayer2.ExoPlaybackException;

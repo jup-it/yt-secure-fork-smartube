@@ -1,4 +1,4 @@
-﻿package com.liskovsoft.smartyoutubetv2.common.app.models.playback.service;
+package com.liskovsoft.smartyoutubetv2.common.app.models.playback.service;
 
 import android.annotation.SuppressLint;
 import android.content.Context;

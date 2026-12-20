@@ -1,4 +1,4 @@
-﻿package com.liskovsoft.smartyoutubetv2.tv.ui.main;
+package com.liskovsoft.smartyoutubetv2.tv.ui.main;
 
 import android.content.Intent;
 import android.os.Bundle;
