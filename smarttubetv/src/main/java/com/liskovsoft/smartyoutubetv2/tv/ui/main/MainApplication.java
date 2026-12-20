@@ -22,7 +22,6 @@ import com.liskovsoft.smartyoutubetv2.common.app.views.SplashView;
 import com.liskovsoft.smartyoutubetv2.common.app.views.ViewManager;
 import com.liskovsoft.smartyoutubetv2.common.app.views.WebBrowserView;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.ExoMediaSourceFactory;
-import com.liskovsoft.smartyoutubetv2.common.prefs.NetworkData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
 import com.liskovsoft.smartyoutubetv2.tv.ui.adddevice.AddDeviceActivity;
@@ -36,11 +35,7 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.search.tags.SearchTagsActivity;
 import com.liskovsoft.smartyoutubetv2.tv.ui.signin.SignInActivity;
 import com.liskovsoft.smartyoutubetv2.tv.ui.webbrowser.WebBrowserActivity;
 
-import org.conscrypt.Conscrypt;
-
 import java.lang.Thread.UncaughtExceptionHandler;
-import java.security.Provider;
-import java.security.Security;
 
 public class MainApplication extends MultiDexApplication implements Configuration.Provider { // fix: Didn't find class "com.google.firebase.provider.FirebaseInitProvider"
     static {
@@ -59,31 +54,7 @@ public class MainApplication extends MultiDexApplication implements Configuratio
     public void onCreate() {
         super.onCreate();
 
-        // ByeByeDPI fix
-        // https://android-review.googlesource.com/c/platform/external/conscrypt/+/89408/
-        // NOTE: Android 10+ (API 29+) uses system Conscrypt TLS; custom Security providers are unnecessary
-        // NOTE: May cause 'Unexpected playback error null'
-        //if (Build.VERSION.SDK_INT < 29 && Conscrypt.isAvailable()) {
-        //    Security.insertProviderAt(Conscrypt.newProvider(), 1);
-        //}
-
-        // Important: Initialize the native Conscrypt provider BEFORE reading any configs/SharedPreferences.
-        // Otherwise, early disk I/O shifts the ClassLoader on some Android TV devices, causing silent JNI linking errors.
-        Provider conscryptProvider = null;
-        try {
-            conscryptProvider = Conscrypt.newProvider();
-        } catch (Throwable e) {
-            // UnsatisfiedLinkError
-        }
-
-        if (conscryptProvider != null && NetworkData.instance(this).isConscryptEnabled()) {
-            try {
-                Security.insertProviderAt(conscryptProvider, 1);
-            } catch (Throwable e) {
-                // UnsatisfiedLinkError
-            }
-        }
-
+        // Use the Android platform TLS provider and its certificate validation.
         setupGlobalExceptionHandler();
         setupViewManager();
         // A live stream with only a SABR URL is asked its head over it, before the player exists (e.g. a prefetch)
