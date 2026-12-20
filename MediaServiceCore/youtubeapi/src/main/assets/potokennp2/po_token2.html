@@ -183,11 +183,20 @@ function snapshot(args) {
 }
 
 function runBotGuard(challengeData) {
+  if (!challengeData || !challengeData.interpreterJavascript ||
+      typeof challengeData.globalName !== "string" || !/^[A-Za-z_$][A-Za-z0-9_$]{0,127}$/.test(challengeData.globalName) ||
+      typeof challengeData.program !== "string" || !challengeData.program.length ||
+      challengeData.program.length > 4 * 1024 * 1024) {
+    throw new Error("Invalid BotGuard challenge");
+  }
   const interpreterJavascript = challengeData.interpreterJavascript.privateDoNotAccessOrElseSafeScriptWrappedValue;
-
-  if (interpreterJavascript) {
-    new Function(interpreterJavascript)();
-  } else throw new Error('Could not load VM');
+  if (typeof interpreterJavascript !== "string" || !interpreterJavascript.length ||
+      interpreterJavascript.length > 4 * 1024 * 1024) {
+    throw new Error("Invalid BotGuard interpreter");
+  }
+  // The host app validates the script origin; this WebView has file and network access disabled.
+  new Function(interpreterJavascript)();
+  if (!this[challengeData.globalName]) throw new Error("Missing BotGuard VM");
 
   const webPoSignalOutput = [];
   return loadBotGuard({
