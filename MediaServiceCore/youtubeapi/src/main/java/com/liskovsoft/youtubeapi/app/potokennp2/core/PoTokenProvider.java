@@ -1,6 +1,6 @@
 package com.liskovsoft.youtubeapi.app.potokennp2.core;
 
-import javax.annotation.Nullable;
+import androidx.annotation.Nullable;
 
 /**
  * Interface to provide {@code poToken}s to YouTube player requests.
