@@ -2,7 +2,6 @@ package com.liskovsoft.youtubeapi.app.potokennp2.generators
 
 import android.content.Context
 import android.webkit.ConsoleMessage
-import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
@@ -12,6 +11,8 @@ import androidx.webkit.WebViewFeature
 import com.liskovsoft.sharedutils.mylogger.Log
 import com.liskovsoft.youtubeapi.app.potokennp2.misc.quoteJson
 import com.liskovsoft.youtubeapi.app.potokennp2.misc.requestBotGuardText
+import com.liskovsoft.youtubeapi.app.potokennp2.misc.BotGuardMessageChannel
+import com.liskovsoft.youtubeapi.app.potokennp2.misc.loadBotGuardInterpreter
 import com.liskovsoft.youtubeapi.app.potokennp2.misc.restrictBotGuardAccess
 import java.util.concurrent.atomic.AtomicBoolean
 import com.liskovsoft.youtubeapi.app.potokennp2.core.BadWebViewException
@@ -40,6 +41,9 @@ internal class PoTokenWebView2 private constructor(
     private var onInitDone: () -> Unit
 ) : PoTokenGenerator {
     private val webView = WebView(context)
+    private val messageChannel = BotGuardMessageChannel(webView, ::downloadAndRunBotguard,
+        ::onJsInitializationError, ::onRunBotguardResult, ::onJsInitializationDone,
+        ::onObtainPoTokenError, ::onObtainPoTokenResult)
     private val poTokenEmitters = mutableListOf<Pair<String, (String) -> Unit>>()
     private var initError: Throwable? = null
     override var expirationMs: Long = -1
@@ -50,7 +54,7 @@ internal class PoTokenWebView2 private constructor(
 
     //region Initialization
     init {
-        webView.restrictBotGuardAccess()
+        webView.restrictBotGuardAccess(messageChannel::connect)
         val webViewSettings = webView.settings
         //noinspection SetJavaScriptEnabled we want to use JavaScript!
         webViewSettings.javaScriptEnabled = true
@@ -59,9 +63,6 @@ internal class PoTokenWebView2 private constructor(
 
         webViewSettings.userAgentString = USER_AGENT
         webViewSettings.blockNetworkLoads = true // the WebView does not need internet access
-
-        // so that we can run async functions and get back the result
-        webView.addJavascriptInterface(this, JS_INTERFACE)
 
         webView.webChromeClient = object : WebChromeClient() {
             override fun onConsoleMessage(m: ConsoleMessage): Boolean {
@@ -108,11 +109,7 @@ internal class PoTokenWebView2 private constructor(
 
         webView.loadDataWithBaseURL(
             "https://www.youtube.com",
-            html.replaceFirst(
-                "</script>",
-                // calls downloadAndRunBotguard() when the page has finished loading
-                "\n$JS_INTERFACE.downloadAndRunBotguard()</script>"
-            ),
+            html,
             "text/html",
             "utf-8",
             null,
@@ -123,7 +120,6 @@ internal class PoTokenWebView2 private constructor(
      * Called during initialization by the JavaScript snippet appended to the HTML page content in
      * [loadHtmlAndObtainBotguard] after the WebView content has been loaded.
      */
-    @JavascriptInterface
     fun downloadAndRunBotguard() {
         if (!challengeStarted.compareAndSet(false, true)) return
         Log.d(TAG, "downloadAndRunBotguard() called")
@@ -151,7 +147,8 @@ internal class PoTokenWebView2 private constructor(
         val parsedChallengeData = parseDescrambledChallengeData(responseBody)
 
         runOnMainThread {
-            webView.evaluateJavascriptLegacy(
+            webView.loadBotGuardInterpreter(parsedChallengeData) {
+                webView.evaluateJavascriptLegacy(
                 """try {
                     runBotGuard(JSON.parse(${quoteJson(parsedChallengeData)})).then(function (result) {
                         webPoSignalOutput = result.webPoSignalOutput
@@ -166,7 +163,8 @@ internal class PoTokenWebView2 private constructor(
                     $JS_INTERFACE.onJsInitializationError(error + "\n" + error.stack)
                 }""",
                 null
-            )
+                )
+            }
         }
     }
 
@@ -174,7 +172,6 @@ internal class PoTokenWebView2 private constructor(
      * Called during initialization by the JavaScript snippets from either
      * [downloadAndRunBotguard] or [onRunBotguardResult].
      */
-    @JavascriptInterface
     fun onJsInitializationError(error: String) {
         Log.e(TAG, error)
         onInitializationErrorCloseAndCancel(buildExceptionForJsError(error))
@@ -184,7 +181,6 @@ internal class PoTokenWebView2 private constructor(
      * Called during initialization by the JavaScript snippet from [downloadAndRunBotguard] after
      * obtaining the BotGuard execution output [botguardResponse].
      */
-    @JavascriptInterface
     fun onRunBotguardResult(botguardResponse: String) {
         if (!challengeStarted.get() || !challengeResponseAccepted.compareAndSet(false, true)) return
         if (botguardResponse.isBlank() || botguardResponse.length > 4 * 1024 * 1024) {
@@ -221,7 +217,6 @@ internal class PoTokenWebView2 private constructor(
         }
     }
 
-    @JavascriptInterface
     fun onJsInitializationDone(expirationTimeInSeconds: Long) {
         Log.d(TAG, "initialization finished, expiration=${expirationTimeInSeconds}s")
         onInitDone()
@@ -239,6 +234,7 @@ internal class PoTokenWebView2 private constructor(
             latch.countDown()
         }
 
+        messageChannel.expectToken(identifier)
         val u8Identifier = stringToU8(identifier)
 
         runOnMainThread {
@@ -271,7 +267,6 @@ internal class PoTokenWebView2 private constructor(
      * Called by the JavaScript snippet from [generatePoToken] when an error occurs in calling the
      * JavaScript `obtainPoToken()` function.
      */
-    @JavascriptInterface
     fun onObtainPoTokenError(identifier: String, error: String) {
         val msg = "onObtainPoTokenError: identifier=$identifier error=$error"
         Log.e(TAG, msg)
@@ -282,7 +277,6 @@ internal class PoTokenWebView2 private constructor(
      * Called by the JavaScript snippet from [generatePoToken] with the original identifier and the
      * result of the JavaScript `obtainPoToken()` function.
      */
-    @JavascriptInterface
     fun onObtainPoTokenResult(identifier: String, poTokenU8: String) {
         if (identifier.length > 4096 || poTokenU8.length > 65536) return
         Log.d(TAG, "Generated poToken (before decoding): identifier=$identifier poTokenU8=$poTokenU8")
@@ -384,6 +378,7 @@ internal class PoTokenWebView2 private constructor(
      */
     @MainThread
     override fun close() {
+        messageChannel.close()
         webView.clearHistory()
         // clears RAM cache and disk cache (globally for all WebViews)
         webView.clearCache(true)

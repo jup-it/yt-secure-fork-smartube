@@ -7,6 +7,8 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.webkit.RenderProcessGoneDetail
+import android.net.Uri
+import com.grack.nanojson.JsonParser
 import android.webkit.ValueCallback
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -113,6 +115,16 @@ internal fun hasUsbServiceBug(context: Context): Boolean {
  *
  * API < 19: executes JS without result (callback ignored).
  */
+/** Load the origin-validated interpreter in the restricted renderer before invoking the static BotGuard code. */
+internal fun WebView.loadBotGuardInterpreter(challenge: String, ready: () -> Unit) {
+    val data = JsonParser.`object`().from(challenge)
+    val script = data.getObject("interpreterJavascript")
+        .getString("privateDoNotAccessOrElseSafeScriptWrappedValue")
+    require(script.isNotBlank() && script.length <= 4 * 1024 * 1024)
+    // WebView is the execution boundary. No JavascriptInterface is installed.
+    evaluateJavascript("(function () {\n$script\n}).call(window);") { ready() }
+}
+
 internal fun WebView.evaluateJavascriptLegacy(script: String, resultCallback: ValueCallback<String>?) {
     if (Build.VERSION.SDK_INT >= 19) {
         evaluateJavascript(script, resultCallback)
@@ -129,7 +141,7 @@ internal fun WebView.evaluateJavascriptLegacy(script: String, resultCallback: Va
  * to the launcher within 2 s (2026-11-19, yuliskov/SmartTube#6506). [onGone] runs on the main thread, and the WebView can only be
  * destroyed after it (see destroyBotGuard). Android 7 has no such callback.
  */
-internal fun WebView.restrictBotGuardAccess() {
+internal fun WebView.restrictBotGuardAccess(onReady: () -> Unit) {
     settings.allowFileAccess = false
     settings.allowContentAccess = false
     settings.allowFileAccessFromFileURLs = false
@@ -138,22 +150,26 @@ internal fun WebView.restrictBotGuardAccess() {
     settings.setSupportMultipleWindows(false)
     settings.blockNetworkLoads = true
     if (Build.VERSION.SDK_INT >= 21) settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-    webViewClient = RestrictedBotGuardClient()
+    webViewClient = RestrictedBotGuardClient(onReady)
 }
 
-private open class RestrictedBotGuardClient : WebViewClient() {
+private open class RestrictedBotGuardClient(private val onReady: () -> Unit) : WebViewClient() {
+    override fun onPageFinished(view: WebView?, url: String?) {
+        val uri = url?.let(Uri::parse)
+        if (uri?.scheme == "https" && uri.host == "www.youtube.com") onReady()
+    }
     override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean = true
     override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean = true
 }
 
-internal fun WebView.onRendererGone(onGone: (didCrash: Boolean) -> Unit) {
+internal fun WebView.onRendererGone(onReady: () -> Unit, onGone: (didCrash: Boolean) -> Unit) {
     if (Build.VERSION.SDK_INT >= 26) {
-        webViewClient = RendererGoneClient(onGone)
+        webViewClient = RendererGoneClient(onReady, onGone)
     }
 }
 
 @RequiresApi(26)
-private class RendererGoneClient(private val onGone: (didCrash: Boolean) -> Unit) : RestrictedBotGuardClient() {
+private class RendererGoneClient(onReady: () -> Unit, private val onGone: (didCrash: Boolean) -> Unit) : RestrictedBotGuardClient(onReady) {
     // Nullable: a null from the platform would throw here, and the app would die with the renderer after all
     override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
         onGone(detail?.didCrash() ?: true)
