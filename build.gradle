@@ -45,8 +45,9 @@ allprojects {
         // resolutionStrategy.force 'androidx.lifecycle:lifecycle-livedata-core:' + liveDataVersion
         // resolutionStrategy.force 'androidx.lifecycle:lifecycle-livedata:' + liveDataVersion
         // resolutionStrategy.force 'androidx.lifecycle:lifecycle-runtime:' + liveDataVersion
-        // Force Android 4 compatible okHttp version
+        // CVE-2021-0341: use the fixed OkHttp across transitive dependencies.
         resolutionStrategy.force 'com.squareup.okhttp3:okhttp:' + okhttpVersion
+        resolutionStrategy.force 'com.squareup.okio:okio:' + okioVersion
         // CVE-2022-25647: keep Gson at the fixed version across transitive dependencies.
         resolutionStrategy.force 'com.google.code.gson:gson:' + gsonVersion
         // CVE-2023-1370: use json-smart with the complete depth-limit fix.
