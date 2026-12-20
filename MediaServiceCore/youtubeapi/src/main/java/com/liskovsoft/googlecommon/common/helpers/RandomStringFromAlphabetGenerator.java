@@ -1,7 +1,5 @@
 package com.liskovsoft.googlecommon.common.helpers;
 
-import com.liskovsoft.sharedutils.helpers.Helpers;
-
 import java.security.SecureRandom;
 import java.util.Random;
 
@@ -69,7 +67,7 @@ public final class RandomStringFromAlphabetGenerator {
     @NonNull
     public static String generate(
             final int length) {
-        return generate(CONTENT_PLAYBACK_NONCE_ALPHABET, length, Helpers.getRandom());
+        return generate(CONTENT_PLAYBACK_NONCE_ALPHABET, length);
     }
 
     /**
