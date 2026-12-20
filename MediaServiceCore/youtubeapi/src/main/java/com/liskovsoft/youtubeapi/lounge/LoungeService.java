@@ -151,7 +151,6 @@ public class LoungeService {
                 break;
             } catch (NullPointerException e) {
                 Log.e(TAG, "Oops. Stopping. Got NPE.");
-                e.printStackTrace();
                 break;
             } catch (Exception e) {
                 Log.e(TAG, e.getMessage());
@@ -192,7 +191,7 @@ public class LoungeService {
         mSessionId = sessionInfos.getParam(CommandItem.TYPE_SESSION_ID);
         mGSessionId = sessionInfos.getParam(CommandItem.TYPE_G_SESSION_ID);
 
-        Log.d(TAG, "SID: %s, gsessionid: %s", mSessionId, mGSessionId);
+        Log.d(TAG, "Lounge bind session established");
 
         String url = BindParams.createBindRpcUrl(
                 mScreenName,
@@ -232,8 +231,6 @@ public class LoungeService {
             boolean isLastLine = line.equals("]") && !result.endsWith("\"noop\"]\n]\n");
 
             if (isLastLine) {
-                Log.d(TAG, "New command: \n" + result);
-
                 CommandList infos = toCommandInfos(result);
 
                 processCommands(infos, callback);
