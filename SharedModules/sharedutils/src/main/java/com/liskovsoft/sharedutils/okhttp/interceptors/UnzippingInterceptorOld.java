@@ -3,7 +3,7 @@ package com.liskovsoft.sharedutils.okhttp.interceptors;
 import okhttp3.Headers;
 import okhttp3.Interceptor;
 import okhttp3.Response;
-import okhttp3.internal.http.RealResponseBody;
+import okhttp3.ResponseBody;
 import okio.GzipSource;
 import okio.Okio;
 
@@ -34,8 +34,8 @@ public class UnzippingInterceptorOld implements Interceptor {
             return response.newBuilder()
                     .headers(strippedHeaders)
                     .body(
-                            new RealResponseBody(
-                                    response.body().contentType().toString(),
+                            ResponseBody.create(
+                                    response.body().contentType(),
                                     contentLength,
                                     Okio.buffer(responseBody)
                             )

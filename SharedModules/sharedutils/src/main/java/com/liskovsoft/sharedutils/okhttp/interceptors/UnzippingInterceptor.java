@@ -8,7 +8,6 @@ import okhttp3.MediaType;
 import okhttp3.Protocol;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
-import okhttp3.internal.http.RealResponseBody;
 import okio.GzipSource;
 import okio.InflaterSource;
 import okio.Okio;
@@ -47,28 +46,25 @@ public class UnzippingInterceptor implements Interceptor {
             long contentLength = -1;
             GzipSource responseBody = new GzipSource(response.body().source());
             Headers strippedHeaders = stripHeaders(response.headers());
-            return response.newBuilder().headers(strippedHeaders).body(new RealResponseBody(toString(response.body().contentType()), contentLength
-                    , Okio.buffer(responseBody))).build();
+            return response.newBuilder().headers(strippedHeaders).body(ResponseBody.create(response.body().contentType(), contentLength,
+                    Okio.buffer(responseBody))).build();
         } else if (contentEncoding != null && contentEncoding.equals("deflate")) {
             long contentLength = -1;
             InflaterSource responseBody = new InflaterSource(response.body().source(), new Inflater(true));
             Headers strippedHeaders = stripHeaders(response.headers());
-            return response.newBuilder().headers(strippedHeaders).body(new RealResponseBody(toString(response.body().contentType()), contentLength
-                    , Okio.buffer(responseBody))).build();
+            return response.newBuilder().headers(strippedHeaders).body(ResponseBody.create(response.body().contentType(), contentLength,
+                    Okio.buffer(responseBody))).build();
         } else if (contentEncoding != null && contentEncoding.equals("br")) {
             long contentLength = -1;
             Source responseBody = Okio.source(new BrotliInputStream(response.body().byteStream()));
             Headers strippedHeaders = stripHeaders(response.headers());
-            return response.newBuilder().headers(strippedHeaders).body(new RealResponseBody(toString(response.body().contentType()), contentLength
-                    , Okio.buffer(responseBody))).build();
+            return response.newBuilder().headers(strippedHeaders).body(ResponseBody.create(response.body().contentType(), contentLength,
+                    Okio.buffer(responseBody))).build();
         } else {
             return response;
         }
     }
-    
-    private static String toString(MediaType mediaType) {
-        return mediaType != null ? mediaType.toString() : null;
-    }
+
 
     @NonNull
     private static Headers stripHeaders(Headers headers) {
