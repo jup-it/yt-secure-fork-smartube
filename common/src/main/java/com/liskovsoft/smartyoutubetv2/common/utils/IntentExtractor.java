@@ -1,4 +1,4 @@
-package com.liskovsoft.smartyoutubetv2.common.utils;
+﻿package com.liskovsoft.smartyoutubetv2.common.utils;
 
 import android.content.Intent;
 import android.net.Uri;
@@ -98,7 +98,7 @@ public class IntentExtractor {
             parser = UrlQueryStringFactory.parse(extractUri(intent));
         } catch (IllegalArgumentException e) {
             // URLDecoder: Illegal hex characters in escape (%) pattern : % T
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
             return null;
         }
 

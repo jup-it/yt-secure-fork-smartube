@@ -1,4 +1,4 @@
-package com.liskovsoft.youtubeapi.videoinfo.V2;
+﻿package com.liskovsoft.youtubeapi.videoinfo.V2;
 
 import androidx.annotation.Nullable;
 
@@ -200,7 +200,7 @@ public class VideoInfoService extends VideoInfoServiceBase {
                 try {
                     webInfo = getVideoInfoReal(AppClient.WEB_DUMMY, videoId, clickTrackingParams);
                 } catch (Exception e) {
-                    e.printStackTrace();
+                    // Exception details are intentionally omitted from production logs.
                 }
                 if (webInfo != null && webInfo.getTranslationLanguages() != null && !webInfo.getTranslationLanguages().isEmpty()) {
                     mCachedTranslationLanguages = webInfo.getTranslationLanguages();

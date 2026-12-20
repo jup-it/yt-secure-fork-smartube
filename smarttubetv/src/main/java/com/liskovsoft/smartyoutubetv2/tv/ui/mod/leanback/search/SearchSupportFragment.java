@@ -1,4 +1,4 @@
-package com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.search;
+﻿package com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.search;
 
 import android.Manifest;
 import android.content.ActivityNotFoundException;
@@ -245,7 +245,7 @@ public class SearchSupportFragment extends Fragment {
                 requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},
                         AUDIO_PERMISSION_REQUEST_CODE);
             } catch (ActivityNotFoundException e) {
-                e.printStackTrace();
+                // Exception details are intentionally omitted from production logs.
                 MessageHelpers.showMessage(getContext(), e.getMessage());
             }
         }
@@ -536,7 +536,7 @@ public class SearchSupportFragment extends Fragment {
                 mSpeechRecognizer = null;
             }
         } catch (IllegalArgumentException e) {
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
             Log.e(TAG, e.getMessage());
         }
     }
@@ -563,7 +563,7 @@ public class SearchSupportFragment extends Fragment {
             mSearchBar.startRecognition();
         } catch (SecurityException e) {
             // Not allowed to bind to service Intent
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
     }
 
@@ -877,7 +877,7 @@ public class SearchSupportFragment extends Fragment {
             // Fatal Exception: java.lang.NullPointerException
             // Attempt to invoke interface method 'void android.view.autofill.IAutoFillManager.addClient(android.view.autofill
             // .IAutoFillManagerClient, android.content.ComponentName, int, com.android.internal.os.IResultReceiver)' on a null object reference
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
     }
 

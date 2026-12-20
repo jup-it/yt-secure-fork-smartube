@@ -1,4 +1,4 @@
-package com.liskovsoft.googlecommon.common.helpers;
+﻿package com.liskovsoft.googlecommon.common.helpers;
 
 import android.content.Context;
 import com.liskovsoft.sharedutils.helpers.AppInfoHelpers;
@@ -63,7 +63,7 @@ public class ReflectionHelper {
         try {
             field.set(obj, val);
         } catch (IllegalAccessException | IllegalArgumentException e) {
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
     }
 

@@ -1,4 +1,4 @@
-package com.liskovsoft.smartyoutubetv2.tv.ui.webbrowser;
+﻿package com.liskovsoft.smartyoutubetv2.tv.ui.webbrowser;
 
 import android.graphics.Color;
 import android.os.Bundle;
@@ -32,7 +32,7 @@ public class WebBrowserFragment extends Fragment implements WebBrowserView {
         try {
             return inflater.inflate(R.layout.webbrowser, null);
         } catch (Exception e) { // Failed to load WebView provider: No WebView installed
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
 
         return null;

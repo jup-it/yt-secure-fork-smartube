@@ -1,4 +1,4 @@
-package com.liskovsoft.sharedutils.helpers;
+﻿package com.liskovsoft.sharedutils.helpers;
 
 import android.content.Context;
 
@@ -44,7 +44,7 @@ public class AssetHelper {
         try {
             is = ctx.getAssets().open(fileName);
         } catch (IOException e) {
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
         return is;
     }

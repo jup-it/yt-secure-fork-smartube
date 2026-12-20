@@ -1,4 +1,4 @@
-package com.liskovsoft.smartyoutubetv2.tv.ui.search.tags.vineyard;
+﻿package com.liskovsoft.smartyoutubetv2.tv.ui.search.tags.vineyard;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
@@ -184,7 +184,7 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
         try {
             Speech.getInstance().stopListening();
         } catch (IllegalArgumentException | NoSuchMethodError e) { // Speech service not registered/Android 4 (no such method)
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
     }
 
@@ -368,7 +368,7 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
                     SpeechUtil.redirectUserToGoogleAppOnPlayStore(getContext());
                 } catch (ActivityNotFoundException | NullPointerException e) {
                     // NullPointerException: android.os.Parcel.readException (Parcel.java:1478)
-                    e.printStackTrace();
+                    // Exception details are intentionally omitted from production logs.
                 }
             }
         } else {

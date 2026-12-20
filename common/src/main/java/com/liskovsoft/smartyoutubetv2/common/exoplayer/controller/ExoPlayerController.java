@@ -1,4 +1,4 @@
-package com.liskovsoft.smartyoutubetv2.common.exoplayer.controller;
+﻿package com.liskovsoft.smartyoutubetv2.common.exoplayer.controller;
 
 import android.content.Context;
 import android.os.Build;
@@ -545,7 +545,7 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
             mPlayer.clearVideoSurface();
             mPlayer.release();
         } catch (ArrayIndexOutOfBoundsException e) { // thrown on stop()
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         } finally {
             mPlayer = null;
         }

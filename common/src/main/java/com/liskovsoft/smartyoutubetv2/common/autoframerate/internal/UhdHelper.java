@@ -1,4 +1,4 @@
-package com.liskovsoft.smartyoutubetv2.common.autoframerate.internal;
+﻿package com.liskovsoft.smartyoutubetv2.common.autoframerate.internal;
 
 import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
@@ -208,7 +208,7 @@ public class UhdHelper {
             try {
                 mContext.unregisterReceiver(receiver);
             } catch (IllegalArgumentException e) { // swallow 'Receiver not registered'
-                e.printStackTrace();
+                // Exception details are intentionally omitted from production logs.
             }
         }
     }

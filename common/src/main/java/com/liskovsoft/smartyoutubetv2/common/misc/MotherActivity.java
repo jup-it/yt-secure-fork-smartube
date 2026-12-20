@@ -1,4 +1,4 @@
-package com.liskovsoft.smartyoutubetv2.common.misc;
+﻿package com.liskovsoft.smartyoutubetv2.common.misc;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
@@ -123,7 +123,7 @@ public class MotherActivity extends FragmentActivity {
             // Attempt to invoke interface method 'boolean android.app.trust.ITrustManager.isDeviceLocked(int)' on a null object reference
             // Permission Denial: starting Intent
             // IllegalStateException: exitFreeformMode: You can only go fullscreen from freeform.
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
             return false;
         }
     }
@@ -152,7 +152,7 @@ public class MotherActivity extends FragmentActivity {
             // android.permission.RECORD_AUDIO required for search (Android 5 mostly)
             // Fatal Exception: java.lang.SecurityException
             // Not allowed to bind to service Intent { act=android.speech.RecognitionService cmp=com.xgimi.duertts/com.baidu.duer.services.tvser
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
             return false;
         }
     }
@@ -182,7 +182,7 @@ public class MotherActivity extends FragmentActivity {
             // calling it right after starting a parent activity races with that
             // startActivity() call. On slower devices, task removal can complete
             // first, killing the process instead of navigating back. Use finish()
-            // when returning to an existing parent — the task cleans up automatically
+            // when returning to an existing parent â€” the task cleans up automatically
             // for singleInstance activities. Reserve finishAndRemoveTask() for actual
             // app exit.
             // The issue: https://github.com/yuliskov/SmartTube/issues/6010
@@ -210,7 +210,7 @@ public class MotherActivity extends FragmentActivity {
         try {
             super.onResume();
         } catch (IllegalArgumentException e) {
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
 
         // 4K fix with AFR

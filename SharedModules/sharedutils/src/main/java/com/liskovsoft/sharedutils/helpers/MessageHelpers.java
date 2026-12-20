@@ -1,4 +1,4 @@
-package com.liskovsoft.sharedutils.helpers;
+﻿package com.liskovsoft.sharedutils.helpers;
 
 import android.content.Context;
 import android.os.Handler;
@@ -49,7 +49,7 @@ public class MessageHelpers {
 
                 setupCleanup();
             } catch (Exception ex) { // NPE fix
-                ex.printStackTrace();
+                // Exception details are intentionally omitted from production logs.
             }
         };
 
@@ -115,7 +115,7 @@ public class MessageHelpers {
         try {
             Thread.sleep(5_000);
         } catch (InterruptedException e) {
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
     }
 

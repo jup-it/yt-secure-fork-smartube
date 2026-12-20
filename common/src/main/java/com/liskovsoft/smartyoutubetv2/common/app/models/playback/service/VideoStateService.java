@@ -1,4 +1,4 @@
-package com.liskovsoft.smartyoutubetv2.common.app.models.playback.service;
+﻿package com.liskovsoft.smartyoutubetv2.common.app.models.playback.service;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
@@ -212,7 +212,7 @@ public class VideoStateService implements ProfileChangeListener {
         try {
             setStateData(data);
         } catch (ArrayIndexOutOfBoundsException e) { // weird issue (NVidia Shield)
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
     }
 

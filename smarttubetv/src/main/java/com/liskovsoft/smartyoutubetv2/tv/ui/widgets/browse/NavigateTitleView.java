@@ -1,4 +1,4 @@
-package com.liskovsoft.smartyoutubetv2.tv.ui.widgets.browse;
+﻿package com.liskovsoft.smartyoutubetv2.tv.ui.widgets.browse;
 
 import android.app.Activity;
 import android.content.Context;
@@ -338,7 +338,7 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
             loadIcon(context, view, url, mIconWidth, mIconHeight, useCache);
         } catch (ExceptionInInitializerError e) {
             // Glide Kivi error
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
     }
 
@@ -365,7 +365,7 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
             updateComponentsVisibility(mFlags);
         } catch (IllegalStateException e) {
             // Fragment BrowseFragment has not been attached yet.
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
     }
 }

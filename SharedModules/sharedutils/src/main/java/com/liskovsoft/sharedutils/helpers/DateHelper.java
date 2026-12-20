@@ -1,4 +1,4 @@
-package com.liskovsoft.sharedutils.helpers;
+﻿package com.liskovsoft.sharedutils.helpers;
 
 import android.os.Build;
 
@@ -38,7 +38,7 @@ public class DateHelper {
         try {
             date = format.parse(timestamp);
         } catch (ParseException e) {
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
         return date != null ? date.getTime() : 0;
     }
@@ -63,7 +63,7 @@ public class DateHelper {
         try {
             date = format.parse(timestamp);
         } catch (ParseException e) {
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
         return date;
     }

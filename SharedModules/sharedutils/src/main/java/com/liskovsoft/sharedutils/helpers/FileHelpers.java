@@ -1,4 +1,4 @@
-package com.liskovsoft.sharedutils.helpers;
+﻿package com.liskovsoft.sharedutils.helpers;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
@@ -154,7 +154,7 @@ public class FileHelpers {
             // Android 6.0 fix (providers not supported)
             cacheDir = context.getExternalCacheDir();
         } catch (ArrayIndexOutOfBoundsException e) { // Fix for Hisilicon (HiDPTAndroid Hi3751V553, Android 7)
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
 
         if (cacheDir == null || !cacheDir.canWrite()) { // no storage, try to use internal one
@@ -309,7 +309,7 @@ public class FileHelpers {
                 }
             } catch (IOException e) {
                 Log.e(TAG, "Unable to copy: " + e.getMessage());
-                e.printStackTrace();
+                // Exception details are intentionally omitted from production logs.
             }
         }
     }
@@ -322,7 +322,7 @@ public class FileHelpers {
         try {
             IOUtils.copy(source, new FileOutputStream(destination));
         } catch (IOException e) {
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
     }
 
@@ -388,7 +388,7 @@ public class FileHelpers {
         } catch (FileNotFoundException ex) {
             Log.e(TAG, "Open file failed: Seemed EACCES (Permission denied): %s", ex.getMessage());
         } catch (IOException ex) {
-            ex.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
             Log.e(TAG, ex.getMessage());
         } finally {
             closeStream(fos);
@@ -430,7 +430,7 @@ public class FileHelpers {
 
             return buf.toString();
         } catch (IOException e) {
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
             Log.e(TAG, e.getMessage());
         }
 
@@ -453,7 +453,7 @@ public class FileHelpers {
     //        result = IOUtils.toString(content, "UTF-8");
     //        content.close();
     //    } catch (IOException e) {
-    //        e.printStackTrace();
+    //        // Exception details are intentionally omitted from production logs.
     //        Log.d(TAG, e.getMessage());
     //    }
     //
@@ -482,7 +482,7 @@ public class FileHelpers {
     //        result = outputStream.toString("UTF-8");
     //        bis.close();
     //    } catch (IOException e) {
-    //        e.printStackTrace();
+    //        // Exception details are intentionally omitted from production logs.
     //        Log.d(TAG, e.getMessage());
     //    }
     //
@@ -504,7 +504,7 @@ public class FileHelpers {
     //            sb.append(buffer);
     //        }
     //    } catch (IOException e) {
-    //        e.printStackTrace();
+    //        // Exception details are intentionally omitted from production logs.
     //        Log.d(TAG, e.getMessage());
     //    }
     //
@@ -538,7 +538,7 @@ public class FileHelpers {
                 fos.close();
             }
         } catch (IOException e) {
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
     }
 
@@ -640,7 +640,7 @@ public class FileHelpers {
             }
         } catch (IOException e) {
             Log.d(TAG, "ensureFileExists: " + e.getMessage());
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
     }
 

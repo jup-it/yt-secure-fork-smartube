@@ -1,4 +1,4 @@
-package com.liskovsoft.googlecommon.common.converters.regexp.typeadapter;
+﻿package com.liskovsoft.googlecommon.common.converters.regexp.typeadapter;
 
 import android.content.Context;
 import com.jayway.jsonpath.PathNotFoundException;
@@ -104,7 +104,7 @@ public class RegExpTypeAdapter<T> {
             }
         } catch (Exception e) {
             unset = true; // at least one field is unset
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
         }
 
         if (unset) {

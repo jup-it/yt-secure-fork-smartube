@@ -1,4 +1,4 @@
-package com.liskovsoft.smartyoutubetv2.common.utils;
+﻿package com.liskovsoft.smartyoutubetv2.common.utils;
 
 import android.content.Context;
 import android.text.InputType;
@@ -85,7 +85,7 @@ public class SimpleEditDialog {
         } catch (RuntimeException e) {
             // BadTokenException: Unable to add window -- token null is not for an application
             // RuntimeException: InputChannel is not initialized
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
             MessageHelpers.showMessage(context, e.getMessage());
             return;
         }

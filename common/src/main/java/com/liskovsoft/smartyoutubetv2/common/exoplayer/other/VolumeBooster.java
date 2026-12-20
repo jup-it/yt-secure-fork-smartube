@@ -1,4 +1,4 @@
-package com.liskovsoft.smartyoutubetv2.common.exoplayer.other;
+﻿package com.liskovsoft.smartyoutubetv2.common.exoplayer.other;
 
 import android.media.audiofx.LoudnessEnhancer;
 import android.os.Build.VERSION;
@@ -71,7 +71,7 @@ public class VolumeBooster implements AudioListener, TickleListener {
             TickleManager.instance().addListener(this);
             mTickleCount = 0;
         } catch (RuntimeException | UnsatisfiedLinkError | NoClassDefFoundError | NoSuchFieldError e) { // Cannot initialize effect engine
-            e.printStackTrace();
+            // Exception details are intentionally omitted from production logs.
             mIsSupported = false;
         }
     }
@@ -91,7 +91,7 @@ public class VolumeBooster implements AudioListener, TickleListener {
                 mBooster.setTargetGain(mGainMb);
                 Log.d(TAG, "Drift fix: re-applied target gain %s mB", mGainMb);
             } catch (RuntimeException e) {
-                e.printStackTrace();
+                // Exception details are intentionally omitted from production logs.
             }
         }
     }
