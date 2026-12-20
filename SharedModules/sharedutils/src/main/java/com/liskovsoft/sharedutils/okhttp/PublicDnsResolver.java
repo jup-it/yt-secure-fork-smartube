@@ -3,128 +3,105 @@ package com.liskovsoft.sharedutils.okhttp;
 import androidx.annotation.NonNull;
 
 import okhttp3.Dns;
-import org.xbill.DNS.ARecord;
-import org.xbill.DNS.AAAARecord;
-import org.xbill.DNS.Lookup;
-import org.xbill.DNS.Record;
-import org.xbill.DNS.Resolver;
-import org.xbill.DNS.SimpleResolver;
-import org.xbill.DNS.Type;
+import okhttp3.HttpUrl;
+import okhttp3.OkHttpClient;
+import okhttp3.dnsoverhttps.DnsOverHttps;
 
 import java.io.IOException;
+import java.net.Inet4Address;
+import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
-/**
- * Queries AAAA first, then A — avoids redirect loops on some CDNs
- */
+/** Resolves through HTTPS and prefers reachable IPv6, retaining system DNS as a fallback. */
 public class PublicDnsResolver implements Dns {
-    private final Resolver primaryResolver;
-    private final Resolver fallbackResolver;
+    private final Dns resolver;
+    private final boolean systemFallback;
 
-    private PublicDnsResolver(String primaryDns, String fallbackDns, int timeoutSec) {
+    private PublicDnsResolver(String url, boolean systemFallback, String... bootstrapAddresses) {
+        this.systemFallback = systemFallback;
+        List<InetAddress> addresses = new ArrayList<>();
         try {
-            primaryResolver = new SimpleResolver(primaryDns);
-            primaryResolver.setTimeout(timeoutSec);
-
-            fallbackResolver = new SimpleResolver(fallbackDns);
-            fallbackResolver.setTimeout(timeoutSec);
+            for (String address : bootstrapAddresses) {
+                addresses.add(InetAddress.getByName(address));
+            }
         } catch (UnknownHostException e) {
-            throw new RuntimeException("Cannot create DNS resolvers", e);
+            throw new IllegalStateException("Invalid DNS bootstrap address", e);
         }
+
+        OkHttpClient bootstrapClient = new OkHttpClient.Builder()
+                .callTimeout(5, TimeUnit.SECONDS)
+                .build();
+        resolver = new DnsOverHttps.Builder()
+                .client(bootstrapClient)
+                .url(HttpUrl.get(url))
+                .bootstrapDnsHosts(addresses)
+                .includeIPv6(true)
+                .build();
     }
 
     @NonNull
     @Override
     public List<InetAddress> lookup(@NonNull String hostname) throws UnknownHostException {
-        List<InetAddress> result = new ArrayList<>();
-
-        List<InetAddress> ipv6Addresses = queryWithFallback(hostname, Type.AAAA);
-        List<InetAddress> ipv4Addresses = queryWithFallback(hostname, Type.A);
-
-        // IPv6 first (an essential part)
-        if (isReachable(ipv6Addresses)) {
-            result.addAll(ipv6Addresses);
-            result.addAll(ipv4Addresses);
-        } else {
-            result.addAll(ipv4Addresses);
-            result.addAll(ipv6Addresses);
+        List<InetAddress> addresses;
+        try {
+            addresses = resolver.lookup(hostname);
+        } catch (UnknownHostException error) {
+            if (systemFallback) {
+                return Dns.SYSTEM.lookup(hostname);
+            }
+            throw error;
         }
 
-        // Fallback to system DNS only if nothing was resolved
-        if (result.isEmpty()) {
+        if (addresses.isEmpty() && systemFallback) {
             return Dns.SYSTEM.lookup(hostname);
         }
+        List<InetAddress> ipv6 = new ArrayList<>();
+        List<InetAddress> ipv4 = new ArrayList<>();
+        for (InetAddress address : addresses) {
+            if (address instanceof Inet6Address) {
+                ipv6.add(address);
+            } else if (address instanceof Inet4Address) {
+                ipv4.add(address);
+            }
+        }
 
+        List<InetAddress> result = new ArrayList<>();
+        if (isReachable(ipv6)) {
+            result.addAll(ipv6);
+            result.addAll(ipv4);
+        } else {
+            result.addAll(ipv4);
+            result.addAll(ipv6);
+        }
         return result;
     }
 
     private boolean isReachable(List<InetAddress> addresses) {
-        for (InetAddress address : addresses) {
-            try {
-                if (address.isReachable(500)) {
-                    return true;
-                }
-            } catch (IOException ignored) {}
-            break;
-        }
-
-        return false;
-    }
-
-    private List<InetAddress> getReachable(List<InetAddress> addresses) {
-        List<InetAddress> reachable = new ArrayList<>();
-        for (InetAddress address : addresses) {
-            try {
-                if (address.isReachable(500)) {
-                    reachable.add(address);
-                }
-            } catch (IOException ignored) {}
-        }
-        return reachable;
-    }
-
-    private List<InetAddress> queryWithFallback(String hostname, int type) {
-        List<InetAddress> addresses = query(hostname, type, primaryResolver);
         if (addresses.isEmpty()) {
-            addresses = query(hostname, type, fallbackResolver);
+            return false;
         }
-        return addresses;
-    }
-
-    private List<InetAddress> query(String hostname, int type, Resolver resolver) {
         try {
-            Lookup lookup = new Lookup(hostname, type);
-            lookup.setResolver(resolver);
-
-            Record[] records = lookup.run();
-            List<InetAddress> addresses = new ArrayList<>();
-
-            if (records != null) {
-                for (Record record : records) {
-                    if (record instanceof ARecord && type == Type.A) {
-                        addresses.add(((ARecord) record).getAddress());
-                    } else if (record instanceof AAAARecord && type == Type.AAAA) {
-                        addresses.add(((AAAARecord) record).getAddress());
-                    }
-                }
-            }
-
-            return addresses;
-        } catch (Throwable ignored) {
-            // ExceptionInInitializerError
-            return new ArrayList<>();
+            return addresses.get(0).isReachable(500);
+        } catch (IOException ignored) {
+            return false;
         }
     }
 
     public static Dns google() {
-        return new PublicDnsResolver("8.8.8.8", "8.8.4.4", 5);
+        return google(true);
+    }
+
+    public static Dns google(boolean systemFallback) {
+        return new PublicDnsResolver("https://dns.google/dns-query", systemFallback,
+                "8.8.8.8", "8.8.4.4", "2001:4860:4860::8888", "2001:4860:4860::8844");
     }
 
     public static Dns cloudflare() {
-        return new PublicDnsResolver("1.1.1.1", "1.0.0.1", 5);
+        return new PublicDnsResolver("https://cloudflare-dns.com/dns-query", true,
+                "1.1.1.1", "1.0.0.1", "2606:4700:4700::1111", "2606:4700:4700::1001");
     }
 }
-
