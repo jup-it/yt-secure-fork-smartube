@@ -54,6 +54,9 @@ public class MainApplication extends MultiDexApplication implements Configuratio
     public void onCreate() {
         super.onCreate();
 
+        // The isolated signature solver must never initialize application services or preferences.
+        if (android.app.Application.getProcessName().endsWith(":signature_solver")) return;
+
         // Use the Android platform TLS provider and its certificate validation.
         setupGlobalExceptionHandler();
         setupViewManager();
