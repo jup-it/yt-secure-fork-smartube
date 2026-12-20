@@ -127,7 +127,7 @@ project.ext {
     
     workVersion = '2.9.1' // latest with kotlin 1.6.0 support. https://mvnrepository.com/artifact/androidx.work/work-runtime
     //workVersion = '2.8.1' // no SQLiteCursor crash on Android 8
-    guavaVersion = '31.1-android' // Work library deps
+    guavaVersion = '33.7.2-android' // CVE-2026-102554
     liveDataVersion = '2.1.0'
     browserXVersion = '1.3.0'
 

@@ -52,6 +52,8 @@ allprojects {
         resolutionStrategy.force 'com.google.code.gson:gson:' + gsonVersion
         // CVE-2023-1370: use json-smart with the complete depth-limit fix.
         resolutionStrategy.force 'net.minidev:json-smart:' + jsonSmartVersion
+        // CVE-2026-102554: align Guava in Android and test dependency graphs.
+        resolutionStrategy.force 'com.google.guava:guava:' + guavaVersion
         // Downgrade kotlin version for WorkManager
         resolutionStrategy.force 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:' + kotlinVersion
         resolutionStrategy.force 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:' + kotlinVersion
