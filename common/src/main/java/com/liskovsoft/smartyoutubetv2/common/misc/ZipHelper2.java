@@ -14,7 +14,9 @@ public class ZipHelper2 {
             ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(zipFile));
             zipFileRecursive(zos, sourceDir, sourceDir.getName() + "/");
             zos.close();
-        } catch (Exception e) { // Exception details are intentionally omitted from production logs. }
+        } catch (Exception e) {
+            // Exception details are intentionally omitted from production logs.
+        }
     }
 
     private static void zipFileRecursive(ZipOutputStream zos, File file, String base) throws Exception {
@@ -65,7 +67,9 @@ public class ZipHelper2 {
                 zis.closeEntry();
             }
             zis.close();
-        } catch (Exception e) { // Exception details are intentionally omitted from production logs. }
+        } catch (Exception e) {
+            // Exception details are intentionally omitted from production logs.
+        }
     }
 
     public static boolean hasRootDir(File zipFile, String rootDir) {
@@ -86,7 +90,9 @@ public class ZipHelper2 {
                 zis.closeEntry();
             }
             zis.close();
-        } catch (Exception e) { // Exception details are intentionally omitted from production logs. }
+        } catch (Exception e) {
+            // Exception details are intentionally omitted from production logs.
+        }
 
         return result;
     }
