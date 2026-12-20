@@ -5,7 +5,7 @@ import com.liskovsoft.sharedutils.helpers.Helpers;
 import java.security.SecureRandom;
 import java.util.Random;
 
-import javax.annotation.Nonnull;
+import androidx.annotation.NonNull;
 
 /**
  * Generates a random string from a predefined alphabet.
@@ -28,7 +28,7 @@ public final class RandomStringFromAlphabetGenerator {
      * @return a random string of the requested length made of only characters from the provided
      * alphabet
      */
-    @Nonnull
+    @NonNull
     public static String generate(
             final String alphabet,
             final int length,
@@ -40,7 +40,7 @@ public final class RandomStringFromAlphabetGenerator {
         return stringBuilder.toString();
     }
 
-    @Nonnull
+    @NonNull
     private static String generate(
             final String alphabet,
             final int length) {
@@ -66,7 +66,7 @@ public final class RandomStringFromAlphabetGenerator {
      * @return a random string of the requested length made of only characters from the provided
      * alphabet
      */
-    @Nonnull
+    @NonNull
     public static String generate(
             final int length) {
         return generate(CONTENT_PLAYBACK_NONCE_ALPHABET, length, Helpers.getRandom());
@@ -75,7 +75,7 @@ public final class RandomStringFromAlphabetGenerator {
     /**
      * New YT implementation of CPN
      */
-    @Nonnull
+    @NonNull
     public static String generate2(
             final int length) {
         return generate(CONTENT_PLAYBACK_NONCE_ALPHABET, length);

@@ -1,7 +1,7 @@
 package com.liskovsoft.youtubeapi.app.potokennp2.core;
 
-import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import java.util.Objects;
 
 /**
@@ -9,19 +9,19 @@ import java.util.Objects;
  * {@link PoTokenProvider}.
  */
 public final class PoTokenResult {
-    @Nonnull
+    @NonNull
     public final String videoId;
 
     /**
      * The visitor data associated with a {@code poToken}.
      */
-    @Nonnull
+    @NonNull
     public final String visitorData;
 
     /**
      * The {@code poToken} of a player request, a Protobuf object encoded as a base 64 string.
      */
-    @Nonnull
+    @NonNull
     public final String playerRequestPoToken;
 
     /**
@@ -45,9 +45,9 @@ public final class PoTokenResult {
      * @param streamingDataPoToken see {@link #streamingDataPoToken}
      * @throws NullPointerException if a non-null parameter is null
      */
-    public PoTokenResult(@Nonnull final String videoId,
-                         @Nonnull final String visitorData,
-                         @Nonnull final String playerRequestPoToken,
+    public PoTokenResult(@NonNull final String videoId,
+                         @NonNull final String visitorData,
+                         @NonNull final String playerRequestPoToken,
                          @Nullable final String streamingDataPoToken) {
         this.videoId = Objects.requireNonNull(videoId);
         this.visitorData = Objects.requireNonNull(visitorData);
