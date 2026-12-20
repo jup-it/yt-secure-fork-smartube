@@ -10,8 +10,6 @@ internal class PoTokenException(message: String) : RuntimeException(message)
  */
 internal class BadWebViewException(message: String, cause: Throwable? = null) : RuntimeException(message, cause)
 
-internal class V8WrapperException(message: String, cause: Exception? = null) : RuntimeException(message, cause)
-
 /**
  * The renderer of the generator's WebView died: crashed, or killed (e.g. for memory). Not a broken WebView: the next generator gets
  * a new renderer.
