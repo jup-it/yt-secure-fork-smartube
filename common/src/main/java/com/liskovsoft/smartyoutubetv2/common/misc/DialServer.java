@@ -7,10 +7,10 @@ import android.os.Build;
 import com.liskovsoft.mediaserviceinterfaces.RemoteControlService;
 import com.liskovsoft.sharedutils.mylogger.Log;
 
-import java.io.BufferedReader;
+import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.UnsupportedEncodingException;
 import java.net.DatagramPacket;
@@ -18,6 +18,7 @@ import java.net.DatagramSocket;
 import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.InterfaceAddress;
 import java.net.MulticastSocket;
 import java.net.NetworkInterface;
 import java.net.ServerSocket;
@@ -29,6 +30,8 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Minimal DIAL server (http://www.dial-multiscreen.org) that makes the app show up in the cast dialog of
@@ -48,6 +51,9 @@ public class DialServer {
     private static final String APP_NAME = "YouTube";
     private static final int HTTP_PORT = 8090;
     private static final int MAX_BODY_SIZE = 16 * 1024;
+    private static final int MAX_HEADER_SIZE = 16 * 1024;
+    private static final int MAX_PAIRING_CODE_SIZE = 256;
+    private static final int REQUEST_TIMEOUT_MS = 10_000;
     private static DialServer sInstance;
 
     private final Context mContext;
@@ -55,9 +61,11 @@ public class DialServer {
     private final String mFriendlyName;
     private final RemoteControlService mRemoteControlService;
     private final Runnable mOnLaunch;
+    private final Semaphore mClientSlots = new Semaphore(4);
+    private final Semaphore mPairingSlot = new Semaphore(1);
     private WifiManager.MulticastLock mMulticastLock;
-    private MulticastSocket mSsdpSocket;
-    private ServerSocket mHttpSocket;
+    private volatile MulticastSocket mSsdpSocket;
+    private volatile ServerSocket mHttpSocket;
     private volatile boolean mRunning;
     private volatile boolean mAppRunning;
 
@@ -121,6 +129,7 @@ public class DialServer {
     private void runSsdp() {
         try {
             mSsdpSocket = new MulticastSocket(null);
+            if (!mRunning) return;
             mSsdpSocket.setReuseAddress(true);
             mSsdpSocket.bind(new InetSocketAddress(SSDP_PORT));
             mSsdpSocket.joinGroup(InetAddress.getByName(SSDP_ADDRESS));
@@ -130,6 +139,8 @@ public class DialServer {
             while (mRunning) {
                 DatagramPacket packet = new DatagramPacket(buffer, buffer.length);
                 mSsdpSocket.receive(packet);
+                InetAddress localAddress = findLocalAddress(packet.getAddress(), null);
+                if (localAddress == null) continue;
                 String request = new String(packet.getData(), 0, packet.getLength(), "UTF-8");
                 if (!request.startsWith("M-SEARCH")) {
                     continue;
@@ -138,7 +149,7 @@ public class DialServer {
                 if (!DIAL_ST.equals(st) && !"ssdp:all".equals(st)) {
                     continue;
                 }
-                answerSearch(packet.getAddress(), packet.getPort());
+                answerSearch(packet.getAddress(), packet.getPort(), localAddress);
             }
         } catch (IOException e) {
             if (mRunning) {
@@ -149,11 +160,8 @@ public class DialServer {
         }
     }
 
-    private void answerSearch(InetAddress address, int port) throws UnsupportedEncodingException {
-        String ip = getLocalIp();
-        if (ip == null) {
-            return;
-        }
+    private void answerSearch(InetAddress address, int port, InetAddress localAddress) throws UnsupportedEncodingException {
+        String ip = localAddress.getHostAddress();
         String response = "HTTP/1.1 200 OK\r\n" +
                 "CACHE-CONTROL: max-age=1800\r\n" +
                 "EXT:\r\n" +
@@ -164,7 +172,7 @@ public class DialServer {
                 "BOOTID.UPNP.ORG: 1\r\n" +
                 "\r\n";
         byte[] data = response.getBytes("UTF-8");
-        try (DatagramSocket socket = new DatagramSocket()) {
+        try (DatagramSocket socket = new DatagramSocket(new InetSocketAddress(localAddress, 0))) {
             socket.send(new DatagramPacket(data, data.length, address, port));
         } catch (IOException e) {
             Log.e(TAG, "SSDP reply failed: %s", e.getMessage());
@@ -174,14 +182,27 @@ public class DialServer {
     // HTTP
 
     private void runHttp() {
-        try {
-            mHttpSocket = new ServerSocket();
+        try (ServerSocket server = new ServerSocket()) {
+            mHttpSocket = server;
+            if (!mRunning) return;
             mHttpSocket.setReuseAddress(true);
             mHttpSocket.bind(new InetSocketAddress(HTTP_PORT));
             Log.d(TAG, "HTTP listening on %s", HTTP_PORT);
             while (mRunning) {
                 Socket client = mHttpSocket.accept();
-                Thread thread = new Thread(() -> handle(client), "DialClient");
+                // DIAL requires HTTP on the LAN. Reject off-link peers before reading any request.
+                InetAddress localAddress = findLocalAddress(client.getInetAddress(), client.getLocalAddress());
+                if (localAddress == null || !mClientSlots.tryAcquire()) {
+                    client.close();
+                    continue;
+                }
+                Thread thread = new Thread(() -> {
+                    try {
+                        handle(client, localAddress);
+                    } finally {
+                        mClientSlots.release();
+                    }
+                }, "DialClient");
                 thread.setDaemon(true);
                 thread.start();
             }
@@ -192,84 +213,116 @@ public class DialServer {
         }
     }
 
-    private void handle(Socket client) {
+    private void handle(Socket client, InetAddress localAddress) {
         try (Socket socket = client) {
-            socket.setSoTimeout(10_000);
-            InputStream in = socket.getInputStream();
-            BufferedReader reader = new BufferedReader(new InputStreamReader(in, "UTF-8"));
-            String requestLine = reader.readLine();
-            if (requestLine == null) {
-                return;
-            }
+            socket.setSoTimeout(REQUEST_TIMEOUT_MS);
+            InputStream in = new BufferedInputStream(socket.getInputStream());
+            long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(REQUEST_TIMEOUT_MS);
+            String requestLine = readRequestLine(in, MAX_HEADER_SIZE, deadline);
             String[] parts = requestLine.split(" ");
-            if (parts.length < 2) {
+            if (!mRunning || parts.length != 3 || !("HTTP/1.1".equals(parts[2]) || "HTTP/1.0".equals(parts[2]))) {
                 return;
             }
             String method = parts[0];
             String path = parts[1];
             int contentLength = 0;
+            boolean hasContentLength = false;
+            int remainingHeaders = MAX_HEADER_SIZE - requestLine.length() - 2;
             String line;
-            while ((line = reader.readLine()) != null && !line.isEmpty()) {
+            while (!(line = readRequestLine(in, remainingHeaders, deadline)).isEmpty()) {
+                remainingHeaders -= line.length() + 2;
                 int colon = line.indexOf(':');
-                if (colon > 0 && line.substring(0, colon).trim().equalsIgnoreCase("Content-Length")) {
+                if (colon <= 0) throw new IOException("Invalid DIAL header");
+                String name = line.substring(0, colon).trim();
+                if (name.equalsIgnoreCase("Transfer-Encoding")) throw new IOException("Unsupported transfer encoding");
+                if (name.equalsIgnoreCase("Content-Length")) {
+                    if (hasContentLength) throw new IOException("Duplicate Content-Length");
+                    hasContentLength = true;
                     try {
                         contentLength = Integer.parseInt(line.substring(colon + 1).trim());
-                    } catch (NumberFormatException ignored) {
+                    } catch (NumberFormatException e) {
+                        throw new IOException("Invalid Content-Length");
                     }
+                    if (contentLength < 0 || contentLength > MAX_BODY_SIZE) throw new IOException("Invalid body size");
                 }
             }
-            String body = "";
-            if (contentLength > 0 && contentLength <= MAX_BODY_SIZE) {
-                char[] chars = new char[contentLength];
-                int read = 0;
-                while (read < contentLength) {
-                    int count = reader.read(chars, read, contentLength - read);
-                    if (count < 0) {
-                        break;
-                    }
-                    read += count;
-                }
-                body = new String(chars, 0, read);
+            byte[] body = new byte[contentLength];
+            for (int read = 0; read < body.length;) {
+                if (System.nanoTime() - deadline >= 0) throw new IOException("Request timed out");
+                int count = in.read(body, read, body.length - read);
+                if (count < 0) throw new IOException("Incomplete body");
+                read += count;
             }
 
+            if (!mRunning) return;
             OutputStream out = socket.getOutputStream();
-            String ip = getLocalIp();
+            String ip = localAddress.getHostAddress();
             String base = "http://" + ip + ":" + HTTP_PORT;
             String appPath = "/apps/" + APP_NAME;
 
-            if ("GET".equals(method) && path.startsWith("/dd.xml")) {
+            if ("GET".equals(method) && stripSlash(path).equals("/dd.xml")) {
                 respond(out, "200 OK", "text/xml; charset=utf-8", deviceDescription(),
                         Collections.singletonMap("Application-URL", base + "/apps/"));
             } else if ("GET".equals(method) && stripSlash(path).equals(appPath)) {
                 respond(out, "200 OK", "text/xml; charset=utf-8", appStatus(), null);
             } else if ("POST".equals(method) && stripSlash(path).equals(appPath)) {
-                String pairingCode = parseForm(body).get("pairingCode");
-                mAppRunning = true;
-                respond(out, "201 Created", null, null, Collections.singletonMap("Location", base + appPath + "/run"));
-                onLaunch(pairingCode);
-            } else if ("DELETE".equals(method) && path.startsWith(appPath)) {
-                mAppRunning = false;
-                respond(out, "200 OK", null, null, null);
+                String pairingCode = parseForm(new String(body, StandardCharsets.UTF_8)).get("pairingCode");
+                if (!isValidPairingCode(pairingCode)) {
+                    respond(out, "400 Bad Request", null, null, null);
+                } else if (!mPairingSlot.tryAcquire()) {
+                    respond(out, "503 Service Unavailable", null, null, null);
+                } else {
+                    try {
+                        respond(out, "201 Created", null, null, Collections.singletonMap("Location", base + appPath + "/run"));
+                        socket.close();
+                        onLaunch(pairingCode);
+                    } finally {
+                        mPairingSlot.release();
+                    }
+                }
+            } else if ("DELETE".equals(method) && stripSlash(path).equals(appPath + "/run")) {
+                respond(out, "405 Method Not Allowed", null, null, null);
             } else {
                 respond(out, "404 Not Found", null, null, null);
             }
-        } catch (IOException e) {
-            Log.d(TAG, "HTTP client error: %s", e.getMessage());
+        } catch (IOException | RuntimeException e) {
+            Log.d(TAG, "DIAL request failed");
         }
     }
 
     private void onLaunch(String pairingCode) {
-        Log.d(TAG, "Launch requested, pairing code present: %s", pairingCode != null);
-        if (pairingCode == null) {
-            return;
-        }
-        Thread thread = new Thread(() -> {
-            if (mRemoteControlService.registerPairingCode(pairingCode) && mOnLaunch != null) {
+        if (mRunning && mRemoteControlService.registerPairingCode(pairingCode) && mRunning) {
+            mAppRunning = true;
+            if (mOnLaunch != null) {
                 mOnLaunch.run();
             }
-        }, "DialPairing");
-        thread.setDaemon(true);
-        thread.start();
+        }
+    }
+
+    static boolean isValidPairingCode(String code) {
+        if (code == null || code.isEmpty() || code.length() > MAX_PAIRING_CODE_SIZE) return false;
+        for (int i = 0; i < code.length(); i++) {
+            char ch = code.charAt(i);
+            if (ch <= ' ' || ch >= 127) return false;
+        }
+        return true;
+    }
+
+    static String readRequestLine(InputStream in, int limit, long deadline) throws IOException {
+        ByteArrayOutputStream line = new ByteArrayOutputStream();
+        while (line.size() < limit) {
+            if (System.nanoTime() - deadline >= 0) throw new IOException("Request timed out");
+            int ch = in.read();
+            if (ch < 0) throw new IOException("Incomplete request");
+            if (ch == '\n') return new String(line.toByteArray(), StandardCharsets.US_ASCII);
+            if (ch == '\r') {
+                if (in.read() == '\n') return new String(line.toByteArray(), StandardCharsets.US_ASCII);
+                throw new IOException("Invalid request line ending");
+            }
+            if (ch < 32 && ch != '\t' || ch >= 127) throw new IOException("Invalid request character");
+            line.write(ch);
+        }
+        throw new IOException("Request headers too large");
     }
 
     private String deviceDescription() {
@@ -355,7 +408,7 @@ public class DialServer {
         return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
     }
 
-    private static String getLocalIp() {
+    private static InetAddress findLocalAddress(InetAddress peer, InetAddress localAddress) {
         try {
             for (NetworkInterface networkInterface : Collections.list(NetworkInterface.getNetworkInterfaces())) {
                 if (!networkInterface.isUp() || networkInterface.isLoopback() || networkInterface.isVirtual()) {
@@ -365,9 +418,11 @@ public class DialServer {
                 if (!name.startsWith("wlan") && !name.startsWith("eth")) {
                     continue;
                 }
-                for (InetAddress address : Collections.list(networkInterface.getInetAddresses())) {
-                    if (address instanceof Inet4Address && !address.isLoopbackAddress()) {
-                        return address.getHostAddress();
+                for (InterfaceAddress interfaceAddress : networkInterface.getInterfaceAddresses()) {
+                    InetAddress address = interfaceAddress.getAddress();
+                    if ((localAddress == null || address.equals(localAddress)) &&
+                            isLocalPeer(peer, address, interfaceAddress.getNetworkPrefixLength())) {
+                        return address;
                     }
                 }
             }
@@ -375,6 +430,22 @@ public class DialServer {
             Log.e(TAG, "Can't get local address: %s", e.getMessage());
         }
         return null;
+    }
+
+    static boolean isLocalPeer(InetAddress peer, InetAddress localAddress, int prefixLength) {
+        if (!(peer instanceof Inet4Address) || !(localAddress instanceof Inet4Address) ||
+                prefixLength <= 0 || prefixLength >= 32 || peer.equals(localAddress) ||
+                !(peer.isSiteLocalAddress() && localAddress.isSiteLocalAddress() ||
+                        peer.isLinkLocalAddress() && localAddress.isLinkLocalAddress())) {
+            return false;
+        }
+        byte[] peerBytes = peer.getAddress();
+        byte[] localBytes = localAddress.getAddress();
+        for (int i = 0; i < prefixLength; i += 8) {
+            int mask = 0xff << Math.max(0, 8 - (prefixLength - i)) & 0xff;
+            if ((peerBytes[i / 8] & mask) != (localBytes[i / 8] & mask)) return false;
+        }
+        return true;
     }
 
     private static void closeQuietly(DatagramSocket socket) {
