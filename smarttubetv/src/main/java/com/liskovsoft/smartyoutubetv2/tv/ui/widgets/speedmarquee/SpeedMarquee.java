@@ -1,4 +1,4 @@
-﻿package com.liskovsoft.smartyoutubetv2.tv.ui.widgets.speedmarquee;
+package com.liskovsoft.smartyoutubetv2.tv.ui.widgets.speedmarquee;
 
 import android.annotation.SuppressLint;
 import android.content.Context;

@@ -1,4 +1,4 @@
-﻿package com.liskovsoft.smartyoutubetv2.common.misc;
+package com.liskovsoft.smartyoutubetv2.common.misc;
 
 import android.app.Notification;
 import android.app.Service;

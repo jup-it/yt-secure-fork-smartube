@@ -1,4 +1,4 @@
-﻿package com.liskovsoft.smartyoutubetv2.common.autoframerate.internal;
+package com.liskovsoft.smartyoutubetv2.common.autoframerate.internal;
 
 import android.annotation.SuppressLint;
 import android.annotation.TargetApi;

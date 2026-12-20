@@ -1,4 +1,4 @@
-﻿package com.liskovsoft.youtubeapi.videoinfo.V2;
+package com.liskovsoft.youtubeapi.videoinfo.V2;
 
 import androidx.annotation.Nullable;
 

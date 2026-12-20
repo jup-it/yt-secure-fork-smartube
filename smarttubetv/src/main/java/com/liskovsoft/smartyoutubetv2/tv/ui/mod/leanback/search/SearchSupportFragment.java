@@ -1,4 +1,4 @@
-﻿package com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.search;
+package com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.search;
 
 import android.Manifest;
 import android.content.ActivityNotFoundException;

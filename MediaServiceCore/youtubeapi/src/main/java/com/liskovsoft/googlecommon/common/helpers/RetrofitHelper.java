@@ -1,4 +1,4 @@
-﻿package com.liskovsoft.googlecommon.common.helpers;
+package com.liskovsoft.googlecommon.common.helpers;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;

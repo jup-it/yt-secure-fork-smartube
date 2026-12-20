@@ -1,4 +1,4 @@
-﻿package com.liskovsoft.smartyoutubetv2.tv.ui.widgets.browse;
+package com.liskovsoft.smartyoutubetv2.tv.ui.widgets.browse;
 
 import android.app.Activity;
 import android.content.Context;

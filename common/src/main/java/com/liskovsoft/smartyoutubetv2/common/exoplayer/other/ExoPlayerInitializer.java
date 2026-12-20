@@ -1,4 +1,4 @@
-﻿package com.liskovsoft.smartyoutubetv2.common.exoplayer.other;
+package com.liskovsoft.smartyoutubetv2.common.exoplayer.other;
 
 import android.content.Context;
 import android.os.Build;

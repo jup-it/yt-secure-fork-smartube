@@ -1,4 +1,4 @@
-﻿package com.liskovsoft.smartyoutubetv2.tv.ui.search.tags.vineyard;
+package com.liskovsoft.smartyoutubetv2.tv.ui.search.tags.vineyard;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;

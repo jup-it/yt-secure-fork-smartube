@@ -1,4 +1,4 @@
-﻿package com.liskovsoft.googlecommon.common.converters.jsonpath.typeadapter;
+package com.liskovsoft.googlecommon.common.converters.jsonpath.typeadapter;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;

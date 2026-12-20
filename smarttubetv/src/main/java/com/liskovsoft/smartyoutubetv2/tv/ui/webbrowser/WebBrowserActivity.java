@@ -1,4 +1,4 @@
-﻿package com.liskovsoft.smartyoutubetv2.tv.ui.webbrowser;
+package com.liskovsoft.smartyoutubetv2.tv.ui.webbrowser;
 
 import android.os.Bundle;
 

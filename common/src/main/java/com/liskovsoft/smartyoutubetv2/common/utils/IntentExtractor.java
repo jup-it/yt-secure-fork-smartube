@@ -1,4 +1,4 @@
-﻿package com.liskovsoft.smartyoutubetv2.common.utils;
+package com.liskovsoft.smartyoutubetv2.common.utils;
 
 import android.content.Intent;
 import android.net.Uri;

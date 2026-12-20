@@ -1,4 +1,4 @@
-﻿package com.liskovsoft.googlecommon.common.helpers;
+package com.liskovsoft.googlecommon.common.helpers;
 
 import android.content.Context;
 import com.liskovsoft.sharedutils.helpers.AppInfoHelpers;
