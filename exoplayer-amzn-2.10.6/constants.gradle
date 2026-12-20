@@ -34,7 +34,7 @@ project.ext {
     // MOD: use versions from sharedutils
     // androidXTestVersion = '1.1.0'
     //protobufVersion = '4.32.1'
-    protobufVersion = '3.17.3' // the latest for Android 4
+    protobufVersion = '3.21.12' // Includes the CVE-2022-3510 fix
     androidXTestVersion = project.properties.testXSupportVersion
     modulePrefix = ':'
     if (gradle.ext.has('exoplayerModulePrefix')) {
