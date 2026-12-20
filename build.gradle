@@ -54,6 +54,11 @@ allprojects {
         resolutionStrategy.force 'net.minidev:json-smart:' + jsonSmartVersion
         // CVE-2026-102554: align Guava in Android and test dependency graphs.
         resolutionStrategy.force 'com.google.guava:guava:' + guavaVersion
+        // Guava's compiler annotations are not needed in Android DEX; AGP 7.4.2 cannot dex these versions.
+        if (name.endsWith('RuntimeClasspath') && !name.endsWith('UnitTestRuntimeClasspath')) {
+            exclude group: 'com.google.errorprone', module: 'error_prone_annotations'
+            exclude group: 'com.google.j2objc', module: 'j2objc-annotations'
+        }
         // Downgrade kotlin version for WorkManager
         resolutionStrategy.force 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:' + kotlinVersion
         resolutionStrategy.force 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:' + kotlinVersion
