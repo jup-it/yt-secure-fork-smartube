@@ -23,7 +23,7 @@ android {
     defaultConfig {
         // values linked with applicationId: searchable.searchSuggestAuthority, searchable.searchSuggestIntentData, VideoContract.CONTENT_AUTHORITY
         applicationId "org.ytsecure.tv"
-        minSdkVersion 23
+        minSdkVersion 29
         targetSdkVersion project.properties.targetSdkVersion
         versionCode 2489
         versionName "32.99"
@@ -132,7 +132,7 @@ android {
         }
         stfdroid {
             applicationId "org.ytsecure.tv.fdroid"
-            minSdkVersion 23
+            minSdkVersion 29
             targetSdkVersion project.properties.compileSdkVersion
 
             // The content of Universal apk
