@@ -308,10 +308,11 @@ public class FadeAndShortSlide extends Visibility {
     }
 
     @Override
-    public Transition clone() {
-        FadeAndShortSlide clone = null;
-        clone = (FadeAndShortSlide) super.clone();
-        clone.mFade = (Visibility) mFade.clone();
-        return clone;
+    public FadeAndShortSlide clone() {
+        // Android's TransitionManager calls clone() when starting a transition.
+        // The child fade must also be cloned to avoid sharing mutable transition state.
+        FadeAndShortSlide copy = (FadeAndShortSlide) super.clone();
+        copy.mFade = (Visibility) mFade.clone();
+        return copy;
     }
 }

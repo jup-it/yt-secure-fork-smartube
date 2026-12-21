@@ -161,6 +161,7 @@ public class UhdHelper {
                         isInterstitialFadeReceived = true; //So we don't do another.
                         initModeChange(mRequestedModeId, null);
                     }
+                    break;
                 default:
                     break;
             }

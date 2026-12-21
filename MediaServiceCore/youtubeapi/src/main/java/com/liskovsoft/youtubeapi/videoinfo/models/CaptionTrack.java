@@ -16,12 +16,12 @@ public class CaptionTrack {
         TTML("ttml", "stpp", "application/ttml+xml"),
         VTT("vtt", "wvtt", "text/vtt");
 
-        public final String name;
+        public final String formatName;
         public final String codecs;
         public final String mimeType;
 
         CaptionFormat(String name, String codecs, String mimeType) {
-            this.name = name;
+            this.formatName = name;
             this.codecs = codecs;
             this.mimeType = mimeType;
         }
@@ -67,7 +67,7 @@ public class CaptionTrack {
             return null;
         }
 
-        baseUrlQuery.set("fmt", sFormat.name);
+        baseUrlQuery.set("fmt", sFormat.formatName);
         
         return baseUrlQuery.toString();
     }

@@ -135,13 +135,14 @@ function loadBotGuard(challengeData) {
   if (!this.vm.a)
     throw new Error('[BotGuardClient]: Could not load program');
 
+  const client = this;
   const vmFunctionsCallback = function (
     asyncSnapshotFunction,
     shutdownFunction,
     passEventFunction,
     checkCameraFunction
   ) {
-    this.vmFunctions = {
+    client.vmFunctions = {
       asyncSnapshotFunction: asyncSnapshotFunction,
       shutdownFunction: shutdownFunction,
       passEventFunction: passEventFunction,
@@ -157,15 +158,17 @@ function loadBotGuard(challengeData) {
   // function in any way, e.g. with a delay of 1ms. The loop is most probably not
   // needed but is there just because.
   return new Promise(function (resolve, reject) {
-    i = 0
-    refreshIntervalId = setInterval(function () {
-      if (!!this.vmFunctions.asyncSnapshotFunction) {
-        resolve(this)
+    let i = 0;
+    const refreshIntervalId = setInterval(function () {
+      if (!!client.vmFunctions.asyncSnapshotFunction) {
         clearInterval(refreshIntervalId);
+        resolve(client);
+        return;
       }
       if (i >= 10000) {
-        reject("asyncSnapshotFunction is null even after 10 seconds")
         clearInterval(refreshIntervalId);
+        reject("asyncSnapshotFunction is null even after 10 seconds");
+        return;
       }
       i += 1;
     }, 1);
