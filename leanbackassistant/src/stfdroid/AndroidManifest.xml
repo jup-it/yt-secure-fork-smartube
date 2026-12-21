@@ -13,6 +13,7 @@
         <provider android:name=".search.VideoContentProvider"
                   android:authorities="${applicationId}.search_provider"
                   android:exported="true"
+                  android:readPermission="android.permission.GLOBAL_SEARCH"
                   android:initOrder="1999999999"
                   tools:ignore="ExportedContentProvider"
                   tools:node="replace" />

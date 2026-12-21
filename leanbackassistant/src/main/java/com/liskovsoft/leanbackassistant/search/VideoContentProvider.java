@@ -21,6 +21,7 @@ import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
 import io.reactivex.disposables.CompositeDisposable;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -33,6 +34,8 @@ import java.util.List;
 public class VideoContentProvider extends ContentProvider {
     private static final String TAG = VideoContentProvider.class.getSimpleName();
     private static final int SEARCH_LIMIT = 20;
+    private static final int MAX_QUERY_LENGTH = 512;
+    private static final int MAX_SEARCH_PAGES = 3;
 
     // UriMatcher constant for search suggestions
     private static final int SEARCH_SUGGEST = 1;
@@ -60,8 +63,7 @@ public class VideoContentProvider extends ContentProvider {
     };
     private CompositeDisposable mDisposable;
     private SchedulerProvider mSchedulerProvider;
-    private static List<MediaItem> sCachedMediaItems = new ArrayList<>();
-    private MediaGroup mSearch;
+    private static volatile List<MediaItem> sCachedMediaItems = Collections.emptyList();
 
     @Override
     public boolean onCreate() {
@@ -105,25 +107,18 @@ public class VideoContentProvider extends ContentProvider {
             @Nullable String[] selectionArgs,
             @Nullable String sortOrder) {
 
-        Log.d(TAG, uri.toString());
-
         if (mUriMatcher.match(uri) == SEARCH_SUGGEST) {
-            Log.d(TAG, "Search suggestions requested.");
-
-            //String limitStr = uri.getQueryParameter("limit");
-            //int limit = limitStr != null ? Integer.parseInt(limitStr) : SEARCH_LIMIT;
-            return search(uri.getLastPathSegment(), SEARCH_LIMIT);
-        } else {
-            Log.d(TAG, "Unknown uri to query: " + uri);
-            throw new IllegalArgumentException("Unknown Uri: " + uri);
+            List<String> segments = uri.getPathSegments();
+            String text = segments.size() == 3 ? segments.get(2) : null;
+            if (text == null || text.trim().isEmpty() || text.length() > MAX_QUERY_LENGTH) {
+                return new MatrixCursor(queryProjection);
+            }
+            return search(text, SEARCH_LIMIT);
         }
+        throw new IllegalArgumentException("Unknown search URI");
     }
 
     public static MediaItem findVideoWithId(int id) {
-        if (sCachedMediaItems == null) {
-            return null;
-        }
-
         for (MediaItem video : sCachedMediaItems) {
             if (video != null && video.getId() == id) {
                 return video;
@@ -133,57 +128,26 @@ public class VideoContentProvider extends ContentProvider {
         return null;
     }
 
-    private Cursor search(String query, int limit) {
+    private synchronized Cursor search(String query, int limit) {
         MatrixCursor matrixCursor = new MatrixCursor(queryProjection);
-
+        List<MediaItem> cached = new ArrayList<>();
         List<MediaGroup> searchRows = YouTubeServiceManager.instance().getContentService().getSearch(query);
-        mSearch = searchRows != null && !searchRows.isEmpty() ? searchRows.get(0) : null;
-
-        if (mSearch != null) {
-            List<MediaItem> mediaItems = mSearch.getMediaItems();
-
-            Log.d(TAG, "Search result received: " + mediaItems);
-
-            sCachedMediaItems.clear();
-
-            apply(matrixCursor, mediaItems, limit);
-        } else {
-            Log.e(TAG, "Search is empty");
+        MediaGroup group = searchRows != null && !searchRows.isEmpty() ? searchRows.get(0) : null;
+        for (int page = 0; group != null && page < MAX_SEARCH_PAGES && cached.size() < limit; page++) {
+            List<MediaItem> mediaItems = group.getMediaItems();
+            if (mediaItems == null || mediaItems.isEmpty()) break;
+            for (MediaItem item : mediaItems) {
+                if (cached.size() == limit) break;
+                if (item == null) continue;
+                matrixCursor.addRow(convertVideoIntoRow(item));
+                cached.add(item);
+            }
+            if (cached.size() < limit && page + 1 < MAX_SEARCH_PAGES) {
+                group = YouTubeServiceManager.instance().getContentService().continueGroup(group);
+            }
         }
-
-
+        sCachedMediaItems = Collections.unmodifiableList(cached);
         return matrixCursor;
-    }
-
-    private void nextSearch(MatrixCursor cursor, int limit) {
-        mSearch = YouTubeServiceManager.instance().getContentService().continueGroup(mSearch);
-
-        if (mSearch != null) {
-            List<MediaItem> mediaItems = mSearch.getMediaItems();
-
-            Log.d(TAG, "Next search result received: " + mediaItems);
-
-            apply(cursor, mediaItems, limit);
-        } else {
-            Log.e(TAG, "Next search is empty");
-        }
-    }
-
-    private void apply(MatrixCursor matrixCursor, List<MediaItem> mediaItems, int limit) {
-        if (mediaItems != null) {
-            int idx = 0;
-
-            for (MediaItem mediaItem : mediaItems) {
-                matrixCursor.addRow(convertVideoIntoRow(mediaItem));
-                idx++;
-            }
-
-            sCachedMediaItems.addAll(mediaItems);
-
-            if (idx < limit) {
-                nextSearch(matrixCursor, limit - idx);
-            }
-        }
     }
 
     private SchedulerProvider getSchedulerProvider() {

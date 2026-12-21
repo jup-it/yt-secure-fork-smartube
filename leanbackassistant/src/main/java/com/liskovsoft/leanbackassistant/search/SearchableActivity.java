@@ -9,10 +9,7 @@ import androidx.annotation.Nullable;
 import com.liskovsoft.googlecommon.common.helpers.ServiceHelper;
 import com.liskovsoft.leanbackassistant.utils.AppUtil;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItem;
-import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
-
-import static androidx.core.content.IntentCompat.EXTRA_START_PLAYBACK;
 
 public class SearchableActivity extends Activity {
     private static final String TAG = "SearchableActivity";
@@ -20,27 +17,17 @@ public class SearchableActivity extends Activity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        Log.d(TAG, "Search data " + getIntent().getData());
-
-        if (getIntent() != null && getIntent().getData() != null) {
-            Uri uri = getIntent().getData();
-
-            if (uri.getLastPathSegment() != null) {
-                int id = Helpers.parseInt(uri.getLastPathSegment());
-
-                boolean startPlayback = getIntent().getBooleanExtra(EXTRA_START_PLAYBACK, false);
-                Log.d(TAG, "Should start playback? " + (startPlayback ? "yes" : "no"));
-
-                String url = obtainVideoOrChannelUrl(id);
-
-                if (url != null) {
-                    Intent intent = AppUtil.getInstance(this).createAppIntent(url);
-                    Log.d(TAG, "Starting search intent: " + intent);
-
-                    startActivity(intent);
-                } else {
-                    Log.e(TAG, "Cannot find video id inside the url: %s", uri);
-                }
+        Intent incoming = getIntent();
+        Uri uri = incoming != null ? incoming.getData() : null;
+        if (incoming != null && Intent.ACTION_VIEW.equals(incoming.getAction()) && uri != null
+                && "content".equals(uri.getScheme()) && getString(com.liskovsoft.leanbackassistant.R.string.search_authority).equals(uri.getAuthority())
+                && uri.getPathSegments().size() == 2 && "video".equals(uri.getPathSegments().get(0))) {
+            try {
+                int id = Integer.parseInt(uri.getPathSegments().get(1));
+                Intent intent = AppUtil.getInstance(this).createAppIntent(obtainVideoOrChannelUrl(id));
+                if (intent != null) startActivity(intent);
+            } catch (NumberFormatException e) {
+                Log.d(TAG, "Invalid search result ID");
             }
         }
 
