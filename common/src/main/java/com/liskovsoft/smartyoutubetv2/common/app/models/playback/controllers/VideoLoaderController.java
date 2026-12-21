@@ -419,6 +419,8 @@ public class VideoLoaderController extends BasePlayerController {
                     }
                     break;
                 }
+                loadNext();
+                break;
             case PlayerConstants.PLAYBACK_MODE_ALL:
             case PlayerConstants.PLAYBACK_MODE_SHUFFLE:
                 loadNext();
