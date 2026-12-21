@@ -319,9 +319,20 @@ public class IntentExtractor {
             return null;
         }
 
-        return intent.getData() != null ? intent.getData() :
-                intent.getStringExtra(Intent.EXTRA_TEXT) != null ?
-                        Uri.parse(intent.getStringExtra(Intent.EXTRA_TEXT)) : null;
+        Uri uri = intent.getData();
+        if (uri == null) {
+            String text = intent.getStringExtra(Intent.EXTRA_TEXT);
+            if (text == null || text.length() > 16384) return null;
+            uri = Uri.parse(text);
+        }
+        if (uri.toString().length() > 16384) return null;
+        String scheme = uri.getScheme();
+        if ("vnd.youtube".equals(scheme) || "vnd.youtube.launch".equals(scheme)) return uri;
+        String host = uri.getHost();
+        if ("youtube".equals(scheme) && ("search".equals(host) || "play".equals(host))) return uri;
+        if (!("http".equals(scheme) || "https".equals(scheme)) || uri.getUserInfo() != null) return null;
+        return "youtube.com".equalsIgnoreCase(host) || "www.youtube.com".equalsIgnoreCase(host)
+                || "m.youtube.com".equalsIgnoreCase(host) || "youtu.be".equalsIgnoreCase(host) ? uri : null;
     }
 
     private static long parseTimeStr(String time) {

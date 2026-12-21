@@ -29,6 +29,7 @@
 
         <activity
             android:name=".search.SearchableActivity"
+            android:permission="android.permission.GLOBAL_SEARCH"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.SEARCH" />
@@ -45,6 +46,7 @@
         <provider android:name=".search.VideoContentProvider"
                   android:authorities="org.ytsecure.tv"
                   android:exported="true"
+                  android:readPermission="android.permission.GLOBAL_SEARCH"
                   android:initOrder="1999999999"
                   tools:ignore="ExportedContentProvider" />
 

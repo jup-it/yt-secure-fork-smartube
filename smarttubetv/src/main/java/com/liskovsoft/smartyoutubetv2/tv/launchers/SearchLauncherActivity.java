@@ -1,16 +1,10 @@
 package com.liskovsoft.smartyoutubetv2.tv.launchers;
 
-import android.os.Bundle;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.SearchPresenter;
-import com.liskovsoft.smartyoutubetv2.common.misc.MotherActivity;
 
-public class SearchLauncherActivity extends MotherActivity {
+public class SearchLauncherActivity extends QuickActionActivity {
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-
+    protected void openSection() {
         SearchPresenter.instance(this).startSearch(null);
-
-        finish();
     }
 }
