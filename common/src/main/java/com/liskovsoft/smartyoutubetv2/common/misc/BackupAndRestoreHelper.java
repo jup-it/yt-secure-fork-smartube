@@ -20,6 +20,7 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 
@@ -61,13 +62,15 @@ public class BackupAndRestoreHelper implements OnResult {
         }
 
         if (file.isWritable()) {
-            final File zipFile = new File(mediaDir, backupZipName);
-            ZipHelper2.zipDirectory(dataDir, zipFile);
-
-            if (zipFile.exists()) {
-                file.copyFrom(zipFile);
-                // Delete temporary zip
-                zipFile.delete();
+            File zipFile = null;
+            try {
+                zipFile = File.createTempFile("backup-export-", ".zip", mContext.getCacheDir());
+                ZipHelper2.zipDirectory(dataDir, zipFile);
+                if (zipFile.length() > 0) file.copyFrom(zipFile);
+            } catch (IOException e) {
+                MessageHelpers.showLongMessage(mContext, "Failed to prepare backup");
+            } finally {
+                if (zipFile != null) zipFile.delete();
             }
         }
 
@@ -217,14 +220,16 @@ public class BackupAndRestoreHelper implements OnResult {
             return;
         }
 
-        File mediaDir = FileHelpers.getExternalMediaDirectory(mContext);
-
-        // Copy ZIP from URI to the temporary file
-        String backupZipName = getSavedBackupZipName();
-        File tempZip = new File(mediaDir, backupZipName);
-        copyUriToFile(zipUri, tempZip);
-
-        unpackTempZip(tempZip);
+        File tempZip = null;
+        try {
+            tempZip = File.createTempFile("backup-import-", ".zip", mContext.getCacheDir());
+            copyUriToFile(zipUri, tempZip);
+            unpackTempZip(tempZip);
+        } catch (IOException e) {
+            throw new IllegalStateException("Failed to prepare backup", e);
+        } finally {
+            if (tempZip != null) tempZip.delete();
+        }
     }
 
     private void copyUriToDir(Uri uri, File targetDir) {
@@ -253,9 +258,9 @@ public class BackupAndRestoreHelper implements OnResult {
     }
 
     private void copyUriToFile(Uri uri, File outFile) {
-        try {
-            InputStream in = mContext.getContentResolver().openInputStream(uri);
-            OutputStream out = new FileOutputStream(outFile);
+        try (InputStream in = mContext.getContentResolver().openInputStream(uri);
+             OutputStream out = new FileOutputStream(outFile)) {
+            if (in == null) throw new IOException("Backup input unavailable");
 
             byte[] buffer = new byte[8192];
             int len;
@@ -263,8 +268,6 @@ public class BackupAndRestoreHelper implements OnResult {
                 out.write(buffer, 0, len);
             }
 
-            in.close();
-            out.close();
 
         } catch (Exception e) {
             // Exception details are intentionally omitted from production logs.
