@@ -55,6 +55,8 @@ import static androidx.annotation.RestrictTo.Scope.LIBRARY_GROUP_PREFIX;
  */
 public final class LinkifyCompat {
     private static final String[] EMPTY_STRING = new String[0];
+    // Keep automatic link detection bounded for untrusted video descriptions and comments.
+    private static final int MAX_LINKIFY_CHARS = 8192;
     public static final int WEB_URLS = 0x01;
     public static final int EMAIL_ADDRESSES = 0x02;
     public static final int PHONE_NUMBERS = 0x04;
@@ -123,7 +125,7 @@ public final class LinkifyCompat {
             text.removeSpan(old[i]);
         }
 
-        if ((mask & Linkify.PHONE_NUMBERS) != 0) {
+        if ((mask & Linkify.PHONE_NUMBERS) != 0 && text.length() <= MAX_LINKIFY_CHARS) {
             Linkify.addLinks(text, Linkify.PHONE_NUMBERS);
         }
 
@@ -382,11 +384,13 @@ public final class LinkifyCompat {
         }
 
         boolean hasMatches = false;
-        Matcher m = pattern.matcher(spannable);
+        int scanEnd = Math.min(spannable.length(), MAX_LINKIFY_CHARS);
+        Matcher m = pattern.matcher(spannable).region(0, scanEnd);
 
         while (m.find()) {
             int start = m.start();
             int end = m.end();
+            if (end == scanEnd && scanEnd < spannable.length()) break;
             boolean allowed = true;
 
             if (matchFilter != null) {
@@ -451,11 +455,13 @@ public final class LinkifyCompat {
     private static void gatherLinks(ArrayList<LinkSpec> links,
             Spannable s, Pattern pattern, String[] schemes,
             MatchFilter matchFilter, TransformFilter transformFilter) {
-        Matcher m = pattern.matcher(s);
+        int scanEnd = Math.min(s.length(), MAX_LINKIFY_CHARS);
+        Matcher m = pattern.matcher(s).region(0, scanEnd);
 
         while (m.find()) {
             int start = m.start();
             int end = m.end();
+            if (end == scanEnd && scanEnd < s.length()) break;
 
             if (matchFilter == null || matchFilter.acceptMatch(s, start, end)) {
                 // MOD: Support link without a prefix
@@ -504,7 +510,8 @@ public final class LinkifyCompat {
     }
 
     private static void gatherMapLinks(ArrayList<LinkSpec> links, Spannable s) {
-        String string = s.toString();
+        int scanEnd = Math.min(s.length(), MAX_LINKIFY_CHARS);
+        String string = s.subSequence(0, scanEnd).toString();
         String address;
         int base = 0;
 
@@ -519,6 +526,7 @@ public final class LinkifyCompat {
                 LinkSpec spec = new LinkSpec();
                 int length = address.length();
                 int end = start + length;
+                if (base + end == scanEnd && scanEnd < s.length()) break;
 
                 spec.start = base + start;
                 spec.end = base + end;

@@ -203,7 +203,7 @@ public final class PatternsCompat {
 
     private static final String TLD = "(" + PUNYCODE_TLD + "|" + "[" + TLD_CHAR + "]{2,63}" +")";
 
-    private static final String HOST_NAME = "(" + IRI_LABEL + "\\.)+" + TLD;
+    private static final String HOST_NAME = "(" + IRI_LABEL + "\\.){1,126}" + TLD;
 
     public static final Pattern DOMAIN_NAME
             = Pattern.compile("(" + HOST_NAME + "|" + IP_ADDRESS + ")");
@@ -220,9 +220,12 @@ public final class PatternsCompat {
 
     private static final String PORT_NUMBER = "\\:\\d{1,5}";
 
-    private static final String PATH_AND_QUERY = "[/\\?](?:(?:[" + LABEL_CHAR
+    private static final String PATH_CHAR = "[" + LABEL_CHAR
             + ";/\\?:@&=#~"  // plus optional query params
-            + "\\-\\.\\+!\\*'\\(\\),_\\$])|(?:%[a-fA-F0-9]{2}))*";
+            + "\\-\\.\\+!\\*'\\(\\),_\\$]";
+
+    // Percent escapes separate possessive runs; only the final run may backtrack to a word boundary.
+    private static final String PATH_AND_QUERY = "[/\\?](?:" + PATH_CHAR + "*+%[a-fA-F0-9]{2}){0,256}" + PATH_CHAR + "*";
 
     /**
      *  Regular expression pattern to match most part of RFC 3987
@@ -247,7 +250,7 @@ public final class PatternsCompat {
     /**
      * Regular expression that matches host names using {@link #STRICT_TLD}
      */
-    private static final String STRICT_HOST_NAME = "(?:(?:" + IRI_LABEL + "\\.)+"
+    private static final String STRICT_HOST_NAME = "(?:(?:" + IRI_LABEL + "\\.){1,126}"
             + STRICT_TLD + ")";
 
     /**
@@ -261,7 +264,7 @@ public final class PatternsCompat {
      * Regular expression that matches domain names without a TLD
      */
     private static final String RELAXED_DOMAIN_NAME =
-            "(?:" + "(?:" + IRI_LABEL + "(?:\\.(?=\\S))" +"?)+" + "|" + IP_ADDRESS + ")";
+            "(?:" + IRI_LABEL + "(?:\\." + IRI_LABEL + "){0,126}" + "|" + IP_ADDRESS + ")";
 
     /**
      * Regular expression to match strings that do not start with a supported protocol. The TLDs
@@ -350,7 +353,7 @@ public final class PatternsCompat {
                     "(" +
                     "\\." +
                     "[a-zA-Z0-9][a-zA-Z0-9\\-]{0,25}" +
-                    ")+"
+                    "){1,126}"
     );
 
     /**

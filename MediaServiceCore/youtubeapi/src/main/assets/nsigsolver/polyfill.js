@@ -9,16 +9,42 @@ if (!Object.hasOwn) {
 
 if (typeof URL === 'undefined') {
   globalThis.URL = function (url) {
-    this.href = url;
+    this.href = String(url);
+    this.protocol = '';
+    this.hostname = '';
+    this.port = '';
+    this.pathname = '/';
+    this.search = '';
+    this.hash = '';
 
-    // naive parsing for hostname
-    const match = url.match(/^(https?:)\/\/([^\/?#:]+)(?::(\d+))?([^?#]*)?(\?[^#]*)?(#.*)?$/);
-    this.protocol = match ? match[1] : '';
-    this.hostname = match ? match[2] : '';
-    this.port = match && match[3] ? match[3] : '';
-    this.pathname = match && match[4] ? match[4] : '/';
-    this.search = match && match[5] ? match[5] : '';
-    this.hash = match && match[6] ? match[6] : '';
+    // The standalone solver needs absolute HTTP(S) URLs only. Parse delimiters in linear time.
+    const value = this.href;
+    const separator = value.indexOf('://');
+    const protocol = value.slice(0, separator);
+    if (separator < 0 || (protocol !== 'http' && protocol !== 'https')) return;
+
+    let authorityEnd = value.length;
+    for (const delimiter of ['/', '?', '#']) {
+      const index = value.indexOf(delimiter, separator + 3);
+      if (index >= 0 && index < authorityEnd) authorityEnd = index;
+    }
+    const authority = value.slice(separator + 3, authorityEnd);
+    const colon = authority.indexOf(':');
+    const hostname = colon < 0 ? authority : authority.slice(0, colon);
+    const port = colon < 0 ? '' : authority.slice(colon + 1);
+    // The original standalone polyfill supports hostnames and numeric ports.
+    if (!hostname || (colon >= 0 && !/^[0-9]+$/.test(port))) return;
+
+    const hashStart = value.indexOf('#', authorityEnd);
+    const end = hashStart < 0 ? value.length : hashStart;
+    const queryStart = value.indexOf('?', authorityEnd);
+    const hasQuery = queryStart >= 0 && queryStart < end;
+    this.protocol = protocol + ':';
+    this.hostname = hostname;
+    this.port = port;
+    this.pathname = value.slice(authorityEnd, hasQuery ? queryStart : end) || '/';
+    if (hasQuery) this.search = value.slice(queryStart, end);
+    if (hashStart >= 0) this.hash = value.slice(hashStart);
   };
 }
 

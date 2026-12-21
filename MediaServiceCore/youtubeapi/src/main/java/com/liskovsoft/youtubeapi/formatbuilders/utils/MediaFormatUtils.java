@@ -3,15 +3,12 @@ package com.liskovsoft.youtubeapi.formatbuilders.utils;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaFormat;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 public class MediaFormatUtils {
     public static final String MIME_WEBM_AUDIO = "audio/webm";
     public static final String MIME_WEBM_VIDEO = "video/webm";
     public static final String MIME_MP4_AUDIO = "audio/mp4";
     public static final String MIME_MP4_VIDEO = "video/mp4";
-    private static final Pattern CODECS_PATTERN = Pattern.compile(".*codecs=\\\"(.*)\\\"");
 
     public static boolean isDash(MediaFormat format) {
         if (format.getITag() == null) {
@@ -64,9 +61,14 @@ public class MediaFormatUtils {
 
     public static String extractCodecs(MediaFormat format) {
         // input example: video/mp4;+codecs="avc1.640033"
-        Matcher matcher = CODECS_PATTERN.matcher(format.getMimeType());
-        matcher.find();
-        return matcher.group(1);
+        String mimeType = format.getMimeType();
+        if (mimeType == null) return "";
+        String prefix = "codecs=\"";
+        int start = mimeType.lastIndexOf(prefix);
+        if (start < 0) return "";
+        start += prefix.length();
+        int end = mimeType.indexOf('"', start);
+        return end < start ? "" : mimeType.substring(start, end);
     }
 
     public static boolean isLiveMedia(MediaFormat format) {
