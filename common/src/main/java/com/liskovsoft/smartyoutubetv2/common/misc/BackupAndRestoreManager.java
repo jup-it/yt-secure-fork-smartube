@@ -6,7 +6,6 @@ import android.os.Build.VERSION;
 import android.os.Environment;
 import android.os.Handler;
 
-import com.liskovsoft.sharedutils.helpers.AppInfoHelpers;
 import com.liskovsoft.sharedutils.helpers.FileHelpers;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
@@ -19,9 +18,13 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.HiddenPrefs;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 
 import io.reactivex.disposables.Disposable;
 
@@ -81,7 +84,9 @@ public class BackupAndRestoreManager implements MotherActivity.OnPermissions {
         }
 
         // Fallback dirs: in case multiple app flavors installed
+        Set<String> allowedPackages = BackupAndRestoreHelper.allowedBackupPackages(mContext);
         for (File appDir : appDirs) {
+            if (!allowedPackages.contains(appDir.getName()) || Files.isSymbolicLink(appDir.toPath())) continue;
             File backupDir = createBackupDir(appDir);
             if (!mBackupDirs.contains(backupDir)) {
                 mBackupDirs.add(backupDir);
@@ -177,19 +182,25 @@ public class BackupAndRestoreManager implements MotherActivity.OnPermissions {
             mHelper.exportAppMediaFolder();
         } else {
             RxHelper.disposeActions(mZipAction);
-            mZipAction = RxHelper.runAsync(this::saveDataToZip);
+            mZipAction = RxHelper.runAsync(() -> saveDataToZip(currentBackup));
         }
     }
 
     public void backupToDir(File target) {
+        if (Files.isSymbolicLink(target.toPath())) throw new IllegalStateException("Invalid backup target");
         if (target.isDirectory()) { // plain sdcard storage
-            // remove old backup <app_id>/Backup
-            FileHelpers.delete(target);
+            try {
+                BackupAndRestoreHelper.deleteTree(target.toPath());
+            } catch (IOException e) {
+                throw new IllegalStateException("Cannot replace previous backup", e);
+            }
         }
 
         if (mSharedPrefsDir.isDirectory() && !FileHelpers.isEmpty(mSharedPrefsDir)) {
             File destination = new File(target, mSharedPrefsDir.getName());
-            FileHelpers.copy(mSharedPrefsDir, destination, file -> Helpers.endsWithAny(file.getName(), Utils.BACKUP_PREFS), null);
+            Set<String> allowedPackages = BackupAndRestoreHelper.allowedBackupPackages(mContext);
+            FileHelpers.copy(mSharedPrefsDir, destination, file -> !Files.isSymbolicLink(file.toPath())
+                    && ZipHelper2.isAllowedPreferences(file.getName(), allowedPackages), null);
 
             // Don't store unique id
             FileHelpers.delete(new File(destination, HiddenPrefs.SHARED_PREFERENCES_NAME + ".xml"));
@@ -205,23 +216,31 @@ public class BackupAndRestoreManager implements MotherActivity.OnPermissions {
         Log.d(TAG, "App just updated. Restoring data...");
 
         File currentBackup = getBackupCheck(backupName);
+        if (currentBackup == null || !Files.isDirectory(currentBackup.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+            MessageHelpers.showLongMessage(mContext, "Backup folder unavailable.");
+            return;
+        }
         File sharedPrefsBackupDir = new File(currentBackup, SHARED_PREFS_SUBDIR);
         File filesBackupDir = new File(currentBackup, FILES_SUBDIR);
 
-        if (FileHelpers.isEmpty(sharedPrefsBackupDir)) {
+        if (!Files.isDirectory(sharedPrefsBackupDir.toPath(), LinkOption.NOFOLLOW_LINKS)) {
             Log.d(TAG, "Oops. Backup folder is empty.");
             MessageHelpers.showLongMessage(mContext, "Oops. Backup folder is empty.");
             return;
         }
 
-        if (mSharedPrefsDir.isDirectory()) {
-            // remove old data
-            FileHelpers.delete(mSharedPrefsDir);
+        try {
+            restorePreferenceFiles(sharedPrefsBackupDir, backupName);
+            for (String dirName : Utils.BACKUP_DIRS) {
+                File source = new File(filesBackupDir, dirName);
+                if (source.exists()) {
+                    BackupAndRestoreHelper.copyTree(source.toPath(), new File(mFilesDir, dirName).toPath(), true);
+                }
+            }
+        } catch (IOException e) {
+            MessageHelpers.showLongMessage(mContext, "Invalid or incomplete backup.");
+            return;
         }
-
-        FileHelpers.copy(sharedPrefsBackupDir, mSharedPrefsDir, file -> Helpers.endsWithAny(file.getName(), Utils.BACKUP_PREFS), null);
-        FileHelpers.copy(filesBackupDir, mFilesDir, null, dir -> Helpers.equalsAny(dir.getName(), Utils.BACKUP_DIRS));
-        fixFileNames(mSharedPrefsDir);
 
         MessageHelpers.showMessage(mContext, R.string.msg_done);
 
@@ -233,18 +252,27 @@ public class BackupAndRestoreManager implements MotherActivity.OnPermissions {
     /**
      * Fix file names from other app versions
      */
-    private void fixFileNames(File dataDir) {
-        Collection<File> files = FileHelpers.listFileTree(dataDir);
-
-        String suffix = "_preferences.xml";
-        String targetName = mContext.getPackageName() + suffix;
-
+    private void restorePreferenceFiles(File source, String backupName) throws IOException {
+        if (!Files.isDirectory(source.toPath(), LinkOption.NOFOLLOW_LINKS)) throw new IOException("Invalid preference directory");
+        Set<String> allowedPackages = BackupAndRestoreHelper.allowedBackupPackages(mContext);
+        File[] files = source.listFiles();
+        if (files == null) throw new IOException("Cannot read backup preferences");
+        Files.createDirectories(mSharedPrefsDir.toPath());
+        boolean restored = false;
         for (File file : files) {
-            if (file.getName().endsWith(suffix) && !file.getName().endsWith(targetName)) {
-                FileHelpers.copy(file, new File(file.getParentFile(), targetName));
-                FileHelpers.delete(file);
+            String name = file.getName();
+            if (!ZipHelper2.isAllowedPreferences(name, allowedPackages)) continue;
+            if (!Files.isRegularFile(file.toPath(), LinkOption.NOFOLLOW_LINKS) || file.length() > ZipHelper2.MAX_FILE_BYTES) {
+                throw new IOException("Invalid preference file");
             }
+            if (name.endsWith("_preferences.xml")) {
+                if (!name.equals(backupName + "_preferences.xml")) continue;
+                name = mContext.getPackageName() + "_preferences.xml";
+            }
+            BackupAndRestoreHelper.copyFileBounded(file.toPath(), new File(mSharedPrefsDir, name).toPath(), true, ZipHelper2.MAX_FILE_BYTES);
+            restored = true;
         }
+        if (!restored) throw new IOException("No restorable preferences");
     }
 
     private void verifyStoragePermissionsAndReturn() {
@@ -379,25 +407,22 @@ public class BackupAndRestoreManager implements MotherActivity.OnPermissions {
 
     // Android 11+: only backup through the file manager (no shared dir)
     private boolean hasAccessOnlyToAppFolders() {
-        //return AppInfoHelpers.getRealSdkVersion(mContext) > 29 || mForceApi30;
-        return mForceApi30;
-    }
-
-    private void saveDataToZip() {
-        File mediaDir = getExternalStorageDirectory();
-        File dataDir = new File(mediaDir, "data");
-        if (dataDir.exists()) {
-            File zipFile = new File(mediaDir,  "SmartTubeBackup.zip");
-            ZipHelper2.zipDirectory(dataDir, zipFile);
-        }
+        return VERSION.SDK_INT >= 30 || mForceApi30;
     }
 
     private void saveDataToZip(File currentBackup) { // /data/<app_id>/Backup
         if (!FileHelpers.isEmpty(currentBackup)) {
-            File source = currentBackup.getParentFile();
-            if (source != null) {
-                File zipFile = new File(source.getParentFile(), source.getName() + ".zip");
-                ZipHelper2.zipDirectory(source, zipFile);
+            File tmp = null;
+            try {
+                tmp = File.createTempFile("backup-export-", ".zip", mContext.getCacheDir());
+                if (ZipHelper2.zipBackup(currentBackup, tmp, mContext.getPackageName())) {
+                    File zipFile = new File(getExternalStorageDirectory(), "SmartTubeBackup.zip");
+                    Files.copy(tmp.toPath(), zipFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                }
+            } catch (IOException e) {
+                Log.e(TAG, "Unable to export backup");
+            } finally {
+                if (tmp != null) tmp.delete();
             }
         }
     }
@@ -407,7 +432,7 @@ public class BackupAndRestoreManager implements MotherActivity.OnPermissions {
         if (files != null) {
             for (File file : files) {
                 if (file.getName().endsWith(".zip")) {
-                    mHelper.unpackTempZip(file);
+                    if (mHelper.unpackTempZip(file)) file.delete();
                     // More than one zip file
                     //break;
                 }

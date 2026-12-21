@@ -46,7 +46,10 @@
         <provider android:name=".search.VideoContentProvider"
                   android:authorities="org.ytsecure.tv"
                   android:exported="true"
+                  android:permission="android.permission.GLOBAL_SEARCH"
                   android:readPermission="android.permission.GLOBAL_SEARCH"
+                  android:writePermission="${applicationId}.ACCESS_VIDEO_DATA"
+                  android:grantUriPermissions="false"
                   android:initOrder="1999999999"
                   tools:ignore="ExportedContentProvider" />
 

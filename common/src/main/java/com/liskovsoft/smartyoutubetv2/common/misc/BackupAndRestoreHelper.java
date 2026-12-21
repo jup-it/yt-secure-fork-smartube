@@ -17,12 +17,25 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.BackupSetti
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager.OnError;
 import com.liskovsoft.smartyoutubetv2.common.misc.MotherActivity.OnResult;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
+import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public class BackupAndRestoreHelper implements OnResult {
     public static final String BACKUP_FOLDER_NAME = "SmartTubeBackup";
@@ -43,7 +56,8 @@ public class BackupAndRestoreHelper implements OnResult {
     public void exportAppMediaFolder() {
         File mediaDir = FileHelpers.getExternalMediaDirectory(mContext);
         File dataDir = new File(mediaDir, "data");
-        if (!dataDir.exists() || FileHelpers.isEmpty(dataDir) || VERSION.SDK_INT < 29) return;
+        File backupDir = new File(dataDir, mContext.getPackageName() + "/Backup");
+        if (!backupDir.exists() || FileHelpers.isEmpty(backupDir) || VERSION.SDK_INT < 29) return;
 
         String backupZipName = getSavedBackupZipName();
 
@@ -65,8 +79,7 @@ public class BackupAndRestoreHelper implements OnResult {
             File zipFile = null;
             try {
                 zipFile = File.createTempFile("backup-export-", ".zip", mContext.getCacheDir());
-                ZipHelper2.zipDirectory(dataDir, zipFile);
-                if (zipFile.length() > 0) file.copyFrom(zipFile);
+                if (ZipHelper2.zipBackup(backupDir, zipFile, mContext.getPackageName())) file.copyFrom(zipFile);
             } catch (IOException e) {
                 MessageHelpers.showLongMessage(mContext, "Failed to prepare backup");
             } finally {
@@ -171,28 +184,119 @@ public class BackupAndRestoreHelper implements OnResult {
         );
     }
 
-    public void unpackTempZip(File tempZip) {
+    public boolean unpackTempZip(File tempZip) {
         if (!tempZip.exists()) {
-            return;
+            return false;
         }
-
-        // Target folder: /Android/media/<package>/data
-        File mediaDir = FileHelpers.getExternalMediaDirectory(mContext);
-        File dataDir = new File(mediaDir, "data");
-
-        // Remove old data
-        if (dataDir.exists()) FileHelpers.delete(dataDir);
-
-        if (ZipHelper2.hasRootDir(tempZip, "data")) {
-            // Unpack ZIP with data folder
-            ZipHelper2.unzip(tempZip, mediaDir);
-        } else {
-            // Seems we've packed the contents of the data dir not data itself
-            ZipHelper2.unzip(tempZip, dataDir);
+        Path privateStage = null;
+        try {
+            if (tempZip.length() > ZipHelper2.MAX_ARCHIVE_BYTES) throw new IOException("Backup exceeds size limit");
+            privateStage = Files.createTempDirectory(mContext.getCacheDir().toPath(), "backup-stage-");
+            ZipHelper2.unzipBackup(tempZip, privateStage.toFile(), allowedBackupPackages(mContext));
+            publishBackup(privateStage, FileHelpers.getExternalMediaDirectory(mContext).toPath());
+            return true;
+        } catch (IOException e) {
+            return false;
+        } finally {
+            if (privateStage != null) deleteTreeQuietly(privateStage);
         }
+    }
 
-        // Delete the temporary ZIP
-        tempZip.delete();
+    static Set<String> allowedBackupPackages(Context context) {
+        Set<String> packages = new HashSet<>(Arrays.asList(Utils.KNOWN_PACKAGES));
+        packages.addAll(Arrays.asList("org.ytsecure.tv", "org.ytsecure.tv.beta", "org.ytsecure.tv.fdroid", context.getPackageName()));
+        return packages;
+    }
+
+    private static synchronized void publishBackup(Path stage, Path mediaDir) throws IOException {
+        Path target = mediaDir.resolve("data");
+        Path replacement = Files.createTempDirectory(mediaDir, ".backup-import-");
+        Path previous = mediaDir.resolve(".backup-previous-" + UUID.randomUUID());
+        boolean previousMoved = false;
+        try {
+            copyTree(stage, replacement, false);
+            if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
+                if (!Files.isDirectory(target, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Invalid backup directory");
+                Files.move(target, previous);
+                previousMoved = true;
+            }
+            try {
+                Files.move(replacement, target);
+            } catch (IOException failure) {
+                if (previousMoved) {
+                    try {
+                        Files.move(previous, target);
+                    } catch (IOException rollback) {
+                        failure.addSuppressed(rollback);
+                    }
+                }
+                throw failure;
+            }
+            if (previousMoved) deleteTreeQuietly(previous);
+        } finally {
+            deleteTreeQuietly(replacement);
+        }
+    }
+
+    static void copyTree(Path source, Path destination, boolean replaceExisting) throws IOException {
+        if (!Files.isDirectory(source, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Invalid source directory");
+        try (Stream<Path> paths = Files.walk(source)) {
+            List<Path> items = paths.limit(ZipHelper2.MAX_ENTRIES + 1L).collect(Collectors.toList());
+            if (items.size() > ZipHelper2.MAX_ENTRIES) throw new IOException("Too many backup files");
+            long totalBytes = 0;
+            for (Path item : items) {
+                if (Files.isSymbolicLink(item)) throw new IOException("Symbolic link in backup");
+                Path output = destination.resolve(source.relativize(item));
+                if (Files.isSymbolicLink(output)) throw new IOException("Invalid backup destination");
+                if (Files.isDirectory(item, LinkOption.NOFOLLOW_LINKS)) {
+                    Files.createDirectories(output);
+                } else if (Files.isRegularFile(item, LinkOption.NOFOLLOW_LINKS)) {
+                    totalBytes += copyFileBounded(item, output, replaceExisting, ZipHelper2.MAX_ARCHIVE_BYTES - totalBytes);
+                } else {
+                    throw new IOException("Invalid backup file");
+                }
+            }
+        }
+    }
+
+    static long copyFileBounded(Path source, Path destination, boolean replaceExisting, long remainingBudget) throws IOException {
+        long limit = Math.min(ZipHelper2.MAX_FILE_BYTES, remainingBudget);
+        if (!Files.isRegularFile(source, LinkOption.NOFOLLOW_LINKS) || Files.size(source) > limit
+                || Files.isSymbolicLink(destination)) throw new IOException("Invalid backup file");
+        Path temporary = Files.createTempFile(destination.getParent(), ".backup-copy-", ".tmp");
+        long total = 0;
+        try {
+            try (InputStream in = Files.newInputStream(source, LinkOption.NOFOLLOW_LINKS);
+                 OutputStream out = Files.newOutputStream(temporary)) {
+                byte[] buffer = new byte[8192];
+                int count;
+                while ((count = in.read(buffer)) != -1) {
+                    total += count;
+                    if (total > limit) throw new IOException("Backup exceeds size limit");
+                    out.write(buffer, 0, count);
+                }
+            }
+            if (replaceExisting) Files.move(temporary, destination, StandardCopyOption.REPLACE_EXISTING);
+            else Files.move(temporary, destination);
+            return total;
+        } finally {
+            Files.deleteIfExists(temporary);
+        }
+    }
+
+    private static void deleteTreeQuietly(Path directory) {
+        try {
+            deleteTree(directory);
+        } catch (IOException ignored) {
+            // A failed rollback or cleanup leaves the previous backup available for recovery.
+        }
+    }
+
+    static void deleteTree(Path directory) throws IOException {
+        if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) return;
+        try (Stream<Path> paths = Files.walk(directory)) {
+            for (Path item : paths.sorted(Comparator.reverseOrder()).collect(Collectors.toList())) Files.deleteIfExists(item);
+        }
     }
 
     private void unpackTempZip(Uri zipUri, Runnable onSuccess, OnError onError) {
@@ -224,7 +328,7 @@ public class BackupAndRestoreHelper implements OnResult {
         try {
             tempZip = File.createTempFile("backup-import-", ".zip", mContext.getCacheDir());
             copyUriToFile(zipUri, tempZip);
-            unpackTempZip(tempZip);
+            if (!unpackTempZip(tempZip)) throw new IOException("Invalid or incomplete backup");
         } catch (IOException e) {
             throw new IllegalStateException("Failed to prepare backup", e);
         } finally {
@@ -264,7 +368,10 @@ public class BackupAndRestoreHelper implements OnResult {
 
             byte[] buffer = new byte[8192];
             int len;
+            long bytes = 0;
             while ((len = in.read(buffer)) != -1) {
+                bytes += len;
+                if (bytes > ZipHelper2.MAX_ARCHIVE_BYTES) throw new IOException("Backup exceeds size limit");
                 out.write(buffer, 0, len);
             }
 

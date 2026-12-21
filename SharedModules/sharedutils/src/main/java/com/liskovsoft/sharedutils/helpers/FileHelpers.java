@@ -103,10 +103,8 @@ public class FileHelpers {
         }
 
         if (result == null) {
-            result = new File(
-                    Environment.getExternalStorageDirectory(),
-                    "Android/media/" + context.getPackageName()
-            );
+            File scoped = context.getExternalFilesDir(null);
+            result = new File(scoped != null ? scoped : context.getFilesDir(), "media");
         }
 
         if (!result.exists()) {
@@ -144,10 +142,6 @@ public class FileHelpers {
                 PermissionHelpers.verifyStoragePermissions(context); // should be an Activity context
             }
         }
-    }
-
-    public static File getBackupDir(Context context) {
-        return new File(Environment.getExternalStorageDirectory(), String.format("data/%s", context.getPackageName()));
     }
 
     /**
