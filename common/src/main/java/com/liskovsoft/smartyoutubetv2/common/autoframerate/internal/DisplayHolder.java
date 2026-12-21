@@ -158,10 +158,10 @@ public class DisplayHolder {
         @Override
         public int compareTo(Mode o) {
             if (getPhysicalWidth() == o.getPhysicalWidth()) {
-                return (int) ((o.getRefreshRate() * 1_000) - (getRefreshRate() * 1_000));
+                return Float.compare(o.getRefreshRate(), getRefreshRate());
             }
 
-            return o.getPhysicalWidth() - getPhysicalWidth();
+            return Integer.compare(o.getPhysicalWidth(), getPhysicalWidth());
         }
     }
 }

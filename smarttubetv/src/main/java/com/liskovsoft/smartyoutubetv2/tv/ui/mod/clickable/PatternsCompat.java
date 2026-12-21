@@ -211,7 +211,8 @@ public final class PatternsCompat {
     private static final String PROTOCOL = "(?i:http|https|rtsp)://";
 
     /* A word boundary or end of input.  This is to stop foo.sure from matching as foo.su */
-    private static final String WORD_BOUNDARY = "(?:\\b|$|^)";
+    private static final String WORD_START = "(?:\\b|^)";
+    private static final String WORD_END = "(?:\\b|$)";
 
     private static final String USER_INFO = "(?:[a-zA-Z0-9\\$\\-\\_\\.\\+\\!\\*\\'\\(\\)"
             + "\\,\\;\\?\\&\\=]|(?:\\%[a-fA-F0-9]{2})){1,64}(?:\\:(?:[a-zA-Z0-9\\$\\-\\_"
@@ -234,7 +235,7 @@ public final class PatternsCompat {
             + "(?:" + PORT_NUMBER + ")?"
             + ")"
             + "(" + PATH_AND_QUERY + ")?"
-            + WORD_BOUNDARY
+            + WORD_END
             + ")");
 
     /**
@@ -267,14 +268,14 @@ public final class PatternsCompat {
      * are expected to be one of the known TLDs.
      */
     private static final String WEB_URL_WITHOUT_PROTOCOL = "("
-            + WORD_BOUNDARY
+            + WORD_START
             + "(?<!:\\/\\/)"
             + "("
             + "(?:" + STRICT_DOMAIN_NAME + ")"
             + "(?:" + PORT_NUMBER + ")?"
             + ")"
             + "(?:" + PATH_AND_QUERY + ")?"
-            + WORD_BOUNDARY
+            + WORD_END
             + ")";
 
     /**
@@ -282,14 +283,14 @@ public final class PatternsCompat {
      * names and TLDs are more relaxed. TLDs are optional.
      */
     private static final String WEB_URL_WITH_PROTOCOL = "("
-            + WORD_BOUNDARY
+            + WORD_START
             + "(?:"
             + "(?:" + PROTOCOL + "(?:" + USER_INFO + ")?" + ")"
             + "(?:" + RELAXED_DOMAIN_NAME + ")?"
             + "(?:" + PORT_NUMBER + ")?"
             + ")"
             + "(?:" + PATH_AND_QUERY + ")?"
-            + WORD_BOUNDARY
+            + WORD_END
             + ")";
 
     /**
@@ -321,7 +322,7 @@ public final class PatternsCompat {
      * the domain to be at most 255 octets.
      */
     private static final String EMAIL_ADDRESS_DOMAIN =
-            "(?=.{1,255}(?:\\s|$|^))" + HOST_NAME;
+            "(?=.{1,255}(?:\\s|$))" + HOST_NAME;
 
     /**
      * Regular expression pattern to match email addresses. It excludes double quoted local parts
@@ -329,16 +330,16 @@ public final class PatternsCompat {
      * @hide
      */
     @RestrictTo(LIBRARY_GROUP_PREFIX)
-    public static final Pattern AUTOLINK_EMAIL_ADDRESS = Pattern.compile("(" + WORD_BOUNDARY +
+    public static final Pattern AUTOLINK_EMAIL_ADDRESS = Pattern.compile("(" + WORD_START +
             "(?:" + EMAIL_ADDRESS_LOCAL_PART + "@" + EMAIL_ADDRESS_DOMAIN + ")" +
-            WORD_BOUNDARY + ")"
+            WORD_END + ")"
     );
 
     private static final String TIME_CODE_PART = "(?:\\d+\\:\\d+)(?:\\:\\d+)?";
 
-    public static final Pattern AUTOLINK_TIME_CODE = Pattern.compile("(" + WORD_BOUNDARY +
+    public static final Pattern AUTOLINK_TIME_CODE = Pattern.compile("(" + WORD_START +
             "(?:" + TIME_CODE_PART + ")" +
-            WORD_BOUNDARY + ")"
+            WORD_END + ")"
     );
 
     public static final Pattern EMAIL_ADDRESS
