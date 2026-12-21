@@ -76,6 +76,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Random;
+import java.security.SecureRandom;
 import java.util.Scanner;
 import java.util.Set;
 import java.util.StringTokenizer;
@@ -94,7 +95,7 @@ public final class Helpers {
     private static final String LEGACY_DATA_DELIM = ",";
     private static final String OBJ_DELIM = "&vi;";
     private static final Pattern URL_PREFIX = Pattern.compile("^[a-z.]+://.+$");
-    private static Random sRandom;
+    private static final SecureRandom sRandom = new SecureRandom();
     private static Boolean sIsAndroidTVLauncher;
     private static Boolean sIsAmazonFireTVDevice;
     private static Boolean sIsAndroidAuto;
@@ -2093,10 +2094,6 @@ public final class Helpers {
     }
 
     public static Random getRandom() {
-        if (sRandom == null) {
-            sRandom = new Random();
-        }
-
         return sRandom;
     }
 

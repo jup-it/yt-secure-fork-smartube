@@ -311,7 +311,7 @@ public class ServiceHelper {
     public static String generateRandomId(int length) {
         String charPool = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
         StringBuilder randomId = new StringBuilder(length);
-        Random random = new Random();
+        Random random = Helpers.getRandom();
 
         for (int i = 0; i < length; i++) {
             int index = random.nextInt(charPool.length());

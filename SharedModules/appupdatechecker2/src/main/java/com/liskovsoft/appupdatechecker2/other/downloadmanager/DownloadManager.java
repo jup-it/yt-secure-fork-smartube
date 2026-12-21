@@ -31,7 +31,7 @@ import java.net.SocketTimeoutException;
 import java.net.UnknownHostException;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Random;
+import java.security.SecureRandom;
 
 /**
  * Progress listener example:
@@ -49,6 +49,7 @@ import java.util.Random;
  * }</pre>
  */
 public final class DownloadManager {
+    private static final SecureRandom REQUEST_RANDOM = new SecureRandom();
     private static final String TAG = DownloadManager.class.getSimpleName();
     private static final int NUM_TRIES = 10;
     private final Context mContext;
@@ -247,7 +248,7 @@ public final class DownloadManager {
     public long enqueue(MyRequest request) {
         mFileUri = null;
         mRequest = request;
-        mRequestId = new Random().nextLong();
+        mRequestId = REQUEST_RANDOM.nextLong();
 
         doDownload();
 

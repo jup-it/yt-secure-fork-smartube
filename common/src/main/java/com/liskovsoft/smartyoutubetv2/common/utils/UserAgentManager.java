@@ -1,6 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.common.utils;
 
-import java.util.Random;
+import com.liskovsoft.sharedutils.helpers.Helpers;
 
 public class UserAgentManager {
     private static final String USER_AGENT_TMPL = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/%s Safari/537.36";
@@ -1584,7 +1584,7 @@ public class UserAgentManager {
     };
 
     public String randomUserAgent() {
-        int rnd = new Random().nextInt(CHROME_VERSIONS.length);
+        int rnd = Helpers.getRandom().nextInt(CHROME_VERSIONS.length);
         return String.format(USER_AGENT_TMPL, CHROME_VERSIONS[rnd]);
     }
 }
