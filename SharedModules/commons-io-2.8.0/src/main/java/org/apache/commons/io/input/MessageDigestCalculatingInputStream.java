@@ -25,7 +25,7 @@ import java.security.NoSuchAlgorithmException;
 /**
  * This class is an example for using an {@link ObservableInputStream}. It
  * creates its own {@link org.apache.commons.io.input.ObservableInputStream.Observer},
- * which calculates a checksum using a MessageDigest, for example an MD5 sum.
+ * which calculates a checksum using a MessageDigest, for example a SHA-256 digest.
  * <em>Note</em>: Neither {@link ObservableInputStream}, nor {@link MessageDigest},
  * are thread safe. So is {@link MessageDigestCalculatingInputStream}.
  */
@@ -85,14 +85,14 @@ public class MessageDigestCalculatingInputStream extends ObservableInputStream {
 
     /**
      * Creates a new instance, which calculates a signature on the given stream, using a {@link MessageDigest} with the
-     * "MD5" algorithm.
+     * "SHA-256" algorithm.
      *
      * @param inputStream the stream to calculate the message digest for
      * @throws NoSuchAlgorithmException if no Provider supports a MessageDigestSpi implementation for the specified
      *         algorithm.
      */
     public MessageDigestCalculatingInputStream(final InputStream inputStream) throws NoSuchAlgorithmException {
-        this(inputStream, MessageDigest.getInstance("MD5"));
+        this(inputStream, MessageDigest.getInstance("SHA-256"));
     }
 
     /** Returns the {@link MessageDigest}, which is being used for generating the
