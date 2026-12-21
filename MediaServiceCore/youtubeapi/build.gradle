@@ -7,6 +7,12 @@ android {
     buildToolsVersion project.ext.buildToolsVersion
     testOptions.unitTests.includeAndroidResources = true
 
+    // Authentication fixtures are shared by tests and excluded from production variants.
+    sourceSets {
+        test.java.srcDir 'src/testShared/java'
+        androidTest.java.srcDir 'src/testShared/java'
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
