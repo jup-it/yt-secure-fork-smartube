@@ -445,7 +445,16 @@ public final class Helpers {
      * Any number, e.g. -1.0, 15
      */
     public static boolean isNumeric(String s) {
-        return s != null && s.matches("^[-+]?\\d*\\.?\\d+$");
+        if (s == null || s.isEmpty()) return false;
+        int start = s.charAt(0) == '-' || s.charAt(0) == '+' ? 1 : 0;
+        boolean decimal = false;
+        for (int i = start; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            if (ch == '.' && !decimal) decimal = true;
+            else if (ch < '0' || ch > '9') return false;
+        }
+        char last = s.charAt(s.length() - 1);
+        return last >= '0' && last <= '9';
     }
 
     public static boolean isInteger(String s) {
@@ -453,11 +462,29 @@ public final class Helpers {
     }
 
     public static boolean hasWords(String s) {
-        return s != null && s.matches("^.*[^\\d\\W]+.*$");
+        if (s == null) return false;
+        boolean found = false;
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            if (isRegexLineTerminator(ch)) return false;
+            if (ch == '_' || ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z') found = true;
+        }
+        return found;
     }
 
     public static boolean hasDigits(String s) {
-        return s != null && s.matches("^.*[-+]?\\d*\\.?\\d+.*$");
+        if (s == null) return false;
+        boolean found = false;
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            if (isRegexLineTerminator(ch)) return false;
+            if (ch >= '0' && ch <= '9') found = true;
+        }
+        return found;
+    }
+
+    private static boolean isRegexLineTerminator(char ch) {
+        return ch == '\n' || ch == '\r' || ch == '\u0085' || ch == '\u2028' || ch == '\u2029';
     }
 
     /**

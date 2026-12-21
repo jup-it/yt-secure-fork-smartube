@@ -163,12 +163,12 @@ class FindAddress {
 
     // A house number component is "one" or a number, optionally
     // followed by a single alphabetic character, or
-    private static final String HOUSE_COMPONENT = "(?:one|[0-9]+([a-z](?=[^a-z]|$)|st|nd|rd|th)?)";
+    private static final String HOUSE_COMPONENT = "(?:one|[0-9]{1,5}+([a-z](?=[^a-z]|$)|st|nd|rd|th)?)";
 
     // House numbers are a repetition of |HOUSE_COMPONENT|, separated by -, and followed by
     // a delimiter character.
     private static final Pattern sHouseNumberRe =
-            Pattern.compile(HOUSE_COMPONENT + "(?:-" + HOUSE_COMPONENT + ")*" + HOUSE_END,
+            Pattern.compile(HOUSE_COMPONENT + "(?:-" + HOUSE_COMPONENT + "){0,4}" + HOUSE_END,
                     Pattern.CASE_INSENSITIVE);
 
     // XXX: do we want to accept whitespace other than 0x20 in state names?
@@ -262,7 +262,7 @@ class FindAddress {
             Pattern.CASE_INSENSITIVE);
 
     private static final Pattern sSuffixedNumberRe =
-            Pattern.compile("([0-9]+)(st|nd|rd|th)", Pattern.CASE_INSENSITIVE);
+            Pattern.compile("([0-9]{1,5}+)(st|nd|rd|th)", Pattern.CASE_INSENSITIVE);
 
     private static final Pattern sZipCodeRe =
             Pattern.compile("(?:[0-9]{5}(?:-[0-9]{4})?)" + WORD_END, Pattern.CASE_INSENSITIVE);
@@ -500,7 +500,9 @@ class FindAddress {
         Matcher houseNumberMatcher = sHouseNumberRe.matcher(content);
         int start = 0;
         while (houseNumberMatcher.find(start)) {
-            if (checkHouseNumber(houseNumberMatcher.group(0))) {
+            int matchStart = houseNumberMatcher.start();
+            boolean hasBoundary = matchStart == 0 || HOUSE_PRE_DELIM.indexOf(content.charAt(matchStart - 1)) >= 0;
+            if (hasBoundary && checkHouseNumber(houseNumberMatcher.group(0))) {
                 start = houseNumberMatcher.start();
                 int end = attemptMatch(content, houseNumberMatcher);
                 if (end > 0) {
