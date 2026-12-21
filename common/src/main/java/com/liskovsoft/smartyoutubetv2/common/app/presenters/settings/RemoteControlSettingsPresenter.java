@@ -58,6 +58,7 @@ public class RemoteControlSettingsPresenter extends BasePresenter<Void> {
 
         appendDeviceLinkSwitch(settingsPresenter);
         appendDialSwitch(settingsPresenter);
+        appendDialPairingButton(settingsPresenter);
         appendAddDeviceButton(settingsPresenter);
         appendRemoveAllDevicesButton(settingsPresenter);
         appendMiscCategory(settingsPresenter);
@@ -86,6 +87,9 @@ public class RemoteControlSettingsPresenter extends BasePresenter<Void> {
         settingsPresenter.appendSingleSwitch(UiOptionItem.from(getContext().getString(R.string.remote_control_dial), optionItem -> {
             mRemoteControlData.enableDial(optionItem.isSelected());
             Utils.updateRemoteControlService(getContext());
+            if (optionItem.isSelected()) {
+                MessageHelpers.showLongMessage(getContext(), getContext().getString(R.string.remote_control_dial_pairing_open));
+            }
 
             // Opening the player on cast from the background needs the overlay permission on Android 10 and above
             if (optionItem.isSelected() && !PermissionHelpers.hasOverlayPermissions(getContext())) {
@@ -95,6 +99,17 @@ public class RemoteControlSettingsPresenter extends BasePresenter<Void> {
                 );
             }
         }, mRemoteControlData.isDialEnabled()));
+    }
+
+    private void appendDialPairingButton(AppDialogPresenter settingsPresenter) {
+        settingsPresenter.appendSingleButton(UiOptionItem.from(getContext().getString(R.string.remote_control_dial_pairing), option -> {
+            if (!mRemoteControlData.isDialEnabled()) {
+                MessageHelpers.showLongMessage(getContext(), getContext().getString(R.string.remote_control_dial_enable_first));
+                return;
+            }
+            mRemoteControlData.enableDial(true);
+            MessageHelpers.showLongMessage(getContext(), getContext().getString(R.string.remote_control_dial_pairing_open));
+        }));
     }
 
     private void appendAddDeviceButton(AppDialogPresenter settingsPresenter) {

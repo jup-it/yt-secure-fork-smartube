@@ -24,6 +24,7 @@ import java.net.NetworkInterface;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.SocketException;
+import java.net.SocketTimeoutException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
@@ -32,6 +33,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 
 /**
  * Minimal DIAL server (http://www.dial-multiscreen.org) that makes the app show up in the cast dialog of
@@ -60,6 +62,7 @@ public class DialServer {
     private final String mUdn;
     private final String mFriendlyName;
     private final RemoteControlService mRemoteControlService;
+    private final BooleanSupplier mConsumePairingPermission;
     private final Runnable mOnLaunch;
     private final Semaphore mClientSlots = new Semaphore(4);
     private final Semaphore mPairingSlot = new Semaphore(1);
@@ -73,11 +76,13 @@ public class DialServer {
         DialServer create();
     }
 
-    public DialServer(Context context, String udn, String friendlyName, RemoteControlService remoteControlService, Runnable onLaunch) {
+    public DialServer(Context context, String udn, String friendlyName, RemoteControlService remoteControlService,
+                      BooleanSupplier consumePairingPermission, Runnable onLaunch) {
         mContext = context.getApplicationContext();
         mUdn = udn;
         mFriendlyName = friendlyName;
         mRemoteControlService = remoteControlService;
+        mConsumePairingPermission = consumePairingPermission;
         mOnLaunch = onLaunch;
     }
 
@@ -140,7 +145,9 @@ public class DialServer {
                 DatagramPacket packet = new DatagramPacket(buffer, buffer.length);
                 mSsdpSocket.receive(packet);
                 InetAddress localAddress = findLocalAddress(packet.getAddress(), null);
-                if (localAddress == null) continue;
+                ServerSocket http = mHttpSocket;
+                if (localAddress == null || http == null || !http.isBound() || http.isClosed()
+                        || !localAddress.equals(http.getInetAddress())) continue;
                 String request = new String(packet.getData(), 0, packet.getLength(), "UTF-8");
                 if (!request.startsWith("M-SEARCH")) {
                     continue;
@@ -182,35 +189,54 @@ public class DialServer {
     // HTTP
 
     private void runHttp() {
-        try (ServerSocket server = new ServerSocket()) {
-            mHttpSocket = server;
-            if (!mRunning) return;
-            mHttpSocket.setReuseAddress(true);
-            mHttpSocket.bind(new InetSocketAddress(HTTP_PORT));
-            Log.d(TAG, "HTTP listening on %s", HTTP_PORT);
-            while (mRunning) {
-                Socket client = mHttpSocket.accept();
-                // DIAL requires HTTP on the LAN. Reject off-link peers before reading any request.
-                InetAddress localAddress = findLocalAddress(client.getInetAddress(), client.getLocalAddress());
-                if (localAddress == null || !mClientSlots.tryAcquire()) {
-                    client.close();
-                    continue;
-                }
-                Thread thread = new Thread(() -> {
-                    try {
-                        handle(client, localAddress);
-                    } finally {
-                        mClientSlots.release();
+        while (mRunning) {
+            InetAddress address = findLocalAddress(null, null);
+            if (address != null) {
+                try (ServerSocket server = new ServerSocket()) {
+                    mHttpSocket = server;
+                    if (!mRunning) return;
+                    server.setReuseAddress(true);
+                    server.bind(new InetSocketAddress(address, HTTP_PORT));
+                    server.setSoTimeout(1_000);
+                    Log.d(TAG, "DIAL HTTP listening on local interface");
+                    while (mRunning && address.equals(findLocalAddress(null, null))) {
+                        try {
+                            acceptLocalClient(server);
+                        } catch (SocketTimeoutException ignored) {
+                            // Recheck the selected interface after a network change.
+                        }
                     }
-                }, "DialClient");
-                thread.setDaemon(true);
-                thread.start();
+                } catch (IOException e) {
+                    if (mRunning) Log.e(TAG, "DIAL HTTP listener unavailable");
+                } finally {
+                    mHttpSocket = null;
+                }
             }
-        } catch (IOException e) {
-            if (mRunning) {
-                Log.e(TAG, "HTTP error: %s", e.getMessage());
+            try {
+                Thread.sleep(1_000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
             }
         }
+    }
+
+    private void acceptLocalClient(ServerSocket server) throws IOException {
+        Socket client = server.accept();
+        InetAddress localAddress = findLocalAddress(client.getInetAddress(), client.getLocalAddress());
+        if (localAddress == null || !mClientSlots.tryAcquire()) {
+            client.close();
+            return;
+        }
+        Thread thread = new Thread(() -> {
+            try {
+                handle(client, localAddress);
+            } finally {
+                mClientSlots.release();
+            }
+        }, "DialClient");
+        thread.setDaemon(true);
+        thread.start();
     }
 
     private void handle(Socket client, InetAddress localAddress) {
@@ -273,9 +299,13 @@ public class DialServer {
                     respond(out, "503 Service Unavailable", null, null, null);
                 } else {
                     try {
-                        respond(out, "201 Created", null, null, Collections.singletonMap("Location", base + appPath + "/run"));
-                        socket.close();
-                        onLaunch(pairingCode);
+                        if (mConsumePairingPermission.getAsBoolean()) {
+                            respond(out, "201 Created", null, null, Collections.singletonMap("Location", base + appPath + "/run"));
+                            socket.close();
+                            onLaunch(pairingCode);
+                        } else {
+                            respond(out, "403 Forbidden", null, null, null);
+                        }
                     } finally {
                         mPairingSlot.release();
                     }
@@ -291,7 +321,9 @@ public class DialServer {
     }
 
     private void onLaunch(String pairingCode) {
-        if (mRunning && mRemoteControlService.registerPairingCode(pairingCode) && mRunning) {
+        if (!mRunning) return;
+        boolean paired = mRemoteControlService.registerPairingCode(pairingCode);
+        if (paired && mRunning) {
             mAppRunning = true;
             if (mOnLaunch != null) {
                 mOnLaunch.run();
@@ -420,8 +452,10 @@ public class DialServer {
                 }
                 for (InterfaceAddress interfaceAddress : networkInterface.getInterfaceAddresses()) {
                     InetAddress address = interfaceAddress.getAddress();
-                    if ((localAddress == null || address.equals(localAddress)) &&
-                            isLocalPeer(peer, address, interfaceAddress.getNetworkPrefixLength())) {
+                    boolean privateAddress = address instanceof Inet4Address &&
+                            (address.isSiteLocalAddress() || address.isLinkLocalAddress());
+                    if ((localAddress == null || address.equals(localAddress)) && privateAddress &&
+                            (peer == null || isLocalPeer(peer, address, interfaceAddress.getNetworkPrefixLength()))) {
                         return address;
                     }
                 }

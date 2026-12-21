@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
+import com.liskovsoft.smartyoutubetv2.common.misc.DialPairingWindow;
 import com.liskovsoft.smartyoutubetv2.common.prefs.common.DataChangeBase;
 import java.util.UUID;
 
@@ -21,6 +22,7 @@ public class RemoteControlData extends DataChangeBase {
     private Video mLastVideo;
     private boolean mIsConnectedBefore;
     private boolean mIsDialEnabled;
+    private final DialPairingWindow mDialPairingWindow = new DialPairingWindow();
     private String mDialUdn;
 
     private RemoteControlData(Context context) {
@@ -85,7 +87,13 @@ public class RemoteControlData extends DataChangeBase {
 
     public void enableDial(boolean enable) {
         mIsDialEnabled = enable;
+        if (enable) mDialPairingWindow.open();
+        else mDialPairingWindow.close();
         persistState();
+    }
+
+    public boolean consumeDialPairing() {
+        return mDialPairingWindow.consume();
     }
 
     public boolean isDialEnabled() {
