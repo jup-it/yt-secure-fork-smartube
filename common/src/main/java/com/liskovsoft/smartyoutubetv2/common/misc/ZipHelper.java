@@ -28,7 +28,13 @@ public class ZipHelper {
 
         if (currentFile.isDirectory()) {
             if (!entryName.isEmpty()) {
-                zipOut.putNextEntry(new ZipEntry(entryName + "/"));
+                // A directory entry has no payload. Declare its stored size and CRC explicitly.
+                ZipEntry directory = new ZipEntry(entryName.endsWith("/") ? entryName : entryName + "/");
+                directory.setMethod(ZipEntry.STORED);
+                directory.setSize(0);
+                directory.setCompressedSize(0);
+                directory.setCrc(0);
+                zipOut.putNextEntry(directory);
                 zipOut.closeEntry();
             }
             File[] children = currentFile.listFiles();
