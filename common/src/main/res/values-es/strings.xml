@@ -753,6 +753,9 @@
     <string name="prefer_sabr_live">Transmisiones en vivo SABR</string>
     <string name="prefer_sabr_live_desc">Transmisiones en vivo SABR experimentales. Actívalo solo si tienes problemas con las transmisiones en vivo normales.</string>
     <string name="remote_control_dial">Mostrar en la lista de transmisión de YouTube (DIAL)</string>
+    <string name="remote_control_dial_pairing">Permitir una nueva vinculación DIAL</string>
+    <string name="remote_control_dial_enable_first">Activa primero el descubrimiento DIAL.</string>
+    <string name="remote_control_dial_pairing_open">Se permite una nueva vinculación DIAL durante los próximos dos minutos.</string>
     <string name="live_edge">No quedarse atrás de la transmisión en vivo</string>
     <string name="player_quick_skip_chapters">Siguiente episodio con el botón Arriba</string>
     <plurals name="hours">
