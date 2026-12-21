@@ -272,14 +272,6 @@ final class OkHttpCommons {
         okBuilder.dns(PublicDnsResolver.google());
     }
 
-    /**
-     * Usage: `OkHttpClient newClient = wrapDns(client)`<br></br>
-     * https://github.com/square/okhttp/blob/master/okhttp-dnsoverhttps/src/test/java/okhttp3/dnsoverhttps/DohProviders.java
-     */
-    private static OkHttpClient wrapDnsOverHttps(OkHttpClient client) {
-        return client.newBuilder().dns(DohProviders.buildGoogle(client)).build();
-    }
-
     private static void setupProxy(OkHttpClient.Builder builder) {
         setupProxy(builder, "socksProxyHost", "socksProxyPort", "socksProxyUser", "socksProxyPassword", Proxy.Type.SOCKS);
         setupProxy(builder, "https.proxyHost", "https.proxyPort", "https.proxyUser", "https.proxyPassword", Proxy.Type.HTTP);

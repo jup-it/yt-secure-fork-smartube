@@ -23,6 +23,8 @@ public class PublicDnsResolver implements Dns {
 
     private PublicDnsResolver(String url, boolean systemFallback, String... bootstrapAddresses) {
         this.systemFallback = systemFallback;
+        HttpUrl endpoint = HttpUrl.get(url);
+        if (!endpoint.isHttps()) throw new IllegalArgumentException("DNS endpoint must use HTTPS");
         List<InetAddress> addresses = new ArrayList<>();
         try {
             for (String address : bootstrapAddresses) {
@@ -34,10 +36,12 @@ public class PublicDnsResolver implements Dns {
 
         OkHttpClient bootstrapClient = new OkHttpClient.Builder()
                 .callTimeout(5, TimeUnit.SECONDS)
+                .followRedirects(false)
+                .followSslRedirects(false)
                 .build();
         resolver = new DnsOverHttps.Builder()
                 .client(bootstrapClient)
-                .url(HttpUrl.get(url))
+                .url(endpoint)
                 .bootstrapDnsHosts(addresses)
                 .includeIPv6(true)
                 .build();
@@ -96,11 +100,14 @@ public class PublicDnsResolver implements Dns {
     }
 
     public static Dns google(boolean systemFallback) {
+        // Public bootstrap addresses avoid a DNS lookup of the DoH server itself.
+        // TLS authenticates the dns.google hostname using Android's trust store.
         return new PublicDnsResolver("https://dns.google/dns-query", systemFallback,
                 "8.8.8.8", "8.8.4.4", "2001:4860:4860::8888", "2001:4860:4860::8844");
     }
 
     public static Dns cloudflare() {
+        // Public bootstrap addresses for cloudflare-dns.com, authenticated by TLS.
         return new PublicDnsResolver("https://cloudflare-dns.com/dns-query", true,
                 "1.1.1.1", "1.0.0.1", "2606:4700:4700::1111", "2606:4700:4700::1001");
     }

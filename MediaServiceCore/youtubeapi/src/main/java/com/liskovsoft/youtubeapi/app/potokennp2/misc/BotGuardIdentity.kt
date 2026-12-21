@@ -30,7 +30,7 @@ internal object BotGuardIdentity {
     private const val TEMPLATE =
         "Mozilla/5.0 (Linux; $DEVICE; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/%s Mobile Safari/537.36"
     /**
-     * Without the WebView package's version (e.g. before Android 8)
+     * Chromium four-component version used when the WebView package version is unavailable.
      */
     private const val FALLBACK_CHROME_VERSION = "158.0.0.0"
     private val SYSTEM_PART = Regex("^Mozilla/5\\.0 \\([^)]*\\)")
