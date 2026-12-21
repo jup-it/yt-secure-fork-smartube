@@ -1,9 +1,9 @@
 package com.liskovsoft.googlecommon.common.helpers;
 
 import android.content.Context;
+import android.content.pm.ApplicationInfo;
 import com.liskovsoft.sharedutils.helpers.AppInfoHelpers;
 import com.liskovsoft.sharedutils.helpers.FileHelpers;
-import com.liskovsoft.sharedutils.helpers.PermissionHelpers;
 import com.liskovsoft.sharedutils.prefs.GlobalPreferences;
 import com.liskovsoft.googlecommon.common.converters.FieldNullable;
 
@@ -79,19 +79,13 @@ public class ReflectionHelper {
 
         Context context = GlobalPreferences.sInstance.getContext();
 
-        if (context == null) {
+        if (context == null || (context.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) == 0) {
             return;
         }
 
         String fileName = String.format("%s_%s", type.getSimpleName(), AppInfoHelpers.getAppVersionName(context));
 
-        File filesDir;
-
-        if (PermissionHelpers.hasStoragePermissions(context)) {
-            filesDir = FileHelpers.getBackupDir(context);
-        } else {
-            filesDir = FileHelpers.getExternalFilesDir(context);
-        }
+        File filesDir = context.getCacheDir();
 
         FileHelpers.deleteByPrefix(filesDir, type.getSimpleName());
         File destination = new File(filesDir, fileName);

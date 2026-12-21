@@ -8,7 +8,6 @@ import com.liskovsoft.sharedutils.helpers.AppInfoHelpers;
 import com.liskovsoft.sharedutils.helpers.FileHelpers;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
-import com.liskovsoft.sharedutils.helpers.PermissionHelpers;
 
 import java.io.BufferedWriter;
 import java.io.File;
@@ -30,8 +29,6 @@ class FileLogger extends MyLogger {
         mContext = context;
         mCustomLabel = customLabel;
         mFallbackLogger = new SystemLogger();
-
-        PermissionHelpers.verifyStoragePermissions(context);
 
         MessageHelpers.showLongMessage(
                 mContext,
@@ -75,10 +72,6 @@ class FileLogger extends MyLogger {
 
     private BufferedWriter getWriter() throws IOException {
         if (mWriter == null) {
-            if (!PermissionHelpers.hasStoragePermissions(mContext)) {
-                throw new IOException("No write permissions");
-            }
-
             File logFile = getLogFile(mContext);
 
             FileHelpers.ensureFileExists(logFile);
@@ -98,7 +91,7 @@ class FileLogger extends MyLogger {
     }
 
     private static File getLogFile(Context context) {
-        return new File(FileHelpers.getBackupDir(context), "log.txt");
+        return new File(context.getFilesDir(), "log.txt");
     }
 
     private void writeLogHeader() {

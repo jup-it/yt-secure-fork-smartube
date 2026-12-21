@@ -5,7 +5,6 @@ import android.content.Context;
 import android.net.Uri;
 import android.os.Build.VERSION;
 import android.os.Environment;
-import android.text.TextUtils;
 
 import androidx.annotation.Nullable;
 import androidx.core.content.FileProvider;
@@ -64,7 +63,7 @@ public class FileHelpers {
 
         if (cacheDir == null || !cacheDir.canWrite()) {
             // No storage, try to use internal one
-            cacheDir = getExternalStorageDirectory("cache");
+            cacheDir = context.getCacheDir();
         }
 
         return cacheDir;
@@ -87,7 +86,7 @@ public class FileHelpers {
 
         if (filesDir == null || !filesDir.canWrite()) {
             // No storage, try to use internal one
-            filesDir = getExternalStorageDirectory("files");
+            filesDir = context.getFilesDir();
         }
 
         return filesDir;
@@ -115,26 +114,6 @@ public class FileHelpers {
         }
 
         return result;
-    }
-
-    private static File getExternalStorageDirectory(String subdir) {
-        if (TextUtils.isEmpty(subdir)) {
-            return null;
-        }
-
-        File rootDir = Environment.getExternalStorageDirectory();
-
-        if (rootDir == null || !rootDir.canWrite()) {
-            return null;
-        }
-
-        File storagePath = new File(rootDir, subdir);
-
-        if (!storagePath.exists()) {
-            storagePath.mkdirs();
-        }
-
-        return storagePath;
     }
 
     /**

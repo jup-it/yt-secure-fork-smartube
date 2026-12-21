@@ -60,8 +60,10 @@ internal class SignatureRuntimeClient(context: Context) : AutoCloseable {
         val bytes = value.toByteArray(Charsets.UTF_8)
         require(bytes.size in 1..SignatureRuntimeProtocol.MAX_BYTES)
         val input = File.createTempFile("signature-input-", ".tmp", app.cacheDir)
-        val output = File.createTempFile("signature-output-", ".tmp", app.cacheDir)
+        var output: File? = null
         try {
+            val outputFile = File.createTempFile("signature-output-", ".tmp", app.cacheDir)
+            output = outputFile
             input.writeBytes(bytes)
             val completed = CountDownLatch(1)
             var result = SignatureRuntimeProtocol.ERROR
@@ -70,25 +72,35 @@ internal class SignatureRuntimeClient(context: Context) : AutoCloseable {
                 completed.countDown()
                 true
             })
-            ParcelFileDescriptor.open(input, ParcelFileDescriptor.MODE_READ_ONLY).use { read ->
-                ParcelFileDescriptor.open(output, ParcelFileDescriptor.MODE_WRITE_ONLY or ParcelFileDescriptor.MODE_TRUNCATE).use { write ->
-                    val message = Message.obtain(null, operation)
-                    message.replyTo = callback
-                    message.data = Bundle().apply {
-                        putParcelable(SignatureRuntimeProtocol.INPUT, read)
-                        putParcelable(SignatureRuntimeProtocol.OUTPUT, write)
+            ParcelFileDescriptor.open(outputFile, ParcelFileDescriptor.MODE_READ_ONLY).use { resultRead ->
+                ParcelFileDescriptor.open(input, ParcelFileDescriptor.MODE_READ_ONLY).use { read ->
+                    ParcelFileDescriptor.open(outputFile, ParcelFileDescriptor.MODE_WRITE_ONLY or ParcelFileDescriptor.MODE_TRUNCATE).use { write ->
+                        // Open descriptors survive unlinking; no named solver files remain during IPC.
+                        check(input.delete() && outputFile.delete()) { "Could not unlink solver files" }
+                        val message = Message.obtain(null, operation)
+                        message.replyTo = callback
+                        message.data = Bundle().apply {
+                            putParcelable(SignatureRuntimeProtocol.INPUT, read)
+                            putParcelable(SignatureRuntimeProtocol.OUTPUT, write)
+                        }
+                        service.send(message)
                     }
-                    service.send(message)
+                }
+                if (!completed.await(30, TimeUnit.SECONDS) || result != SignatureRuntimeProtocol.OK) {
+                    throw JsChallengeProviderError("Isolated player solver failed or timed out")
+                }
+                val size = resultRead.statSize
+                require(size in 1..SignatureRuntimeProtocol.MAX_BYTES.toLong())
+                // Use a duplicate because the surrounding use block owns resultRead.
+                return ParcelFileDescriptor.AutoCloseInputStream(ParcelFileDescriptor.dup(resultRead.fileDescriptor)).use {
+                    val data = ByteArray(size.toInt())
+                    java.io.DataInputStream(it).readFully(data)
+                    String(data, Charsets.UTF_8)
                 }
             }
-            if (!completed.await(30, TimeUnit.SECONDS) || result != SignatureRuntimeProtocol.OK) {
-                throw JsChallengeProviderError("Isolated player solver failed or timed out")
-            }
-            require(output.length() in 1..SignatureRuntimeProtocol.MAX_BYTES.toLong())
-            return output.readText(Charsets.UTF_8)
         } finally {
             input.delete()
-            output.delete()
+            output?.delete()
         }
     }
 
