@@ -9,6 +9,7 @@ import androidx.annotation.NonNull;
  * Generates a random string from a predefined alphabet.
  */
 public final class RandomStringFromAlphabetGenerator {
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private static final String CONTENT_PLAYBACK_NONCE_ALPHABET =
             "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
@@ -42,19 +43,7 @@ public final class RandomStringFromAlphabetGenerator {
     private static String generate(
             final String alphabet,
             final int length) {
-        byte[] bytes = randomByteGenerator(length);
-        StringBuilder stringBuilder = new StringBuilder();
-        for (byte b : bytes) {
-            stringBuilder.append(alphabet.charAt(b & 63));
-        }
-        return stringBuilder.toString();
-    }
-
-    private static byte[] randomByteGenerator(
-            final int length) {
-        byte[] f = new byte[length];
-        new SecureRandom().nextBytes(f);
-        return f;
+        return generate(alphabet, length, SECURE_RANDOM);
     }
 
     /**
