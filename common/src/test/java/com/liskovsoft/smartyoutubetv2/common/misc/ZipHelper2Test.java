@@ -60,6 +60,75 @@ public class ZipHelper2Test {
         assertFalse(new File(target, "data").exists());
     }
 
+    private File preparedBackup() throws IOException {
+        File root = folder.newFolder();
+        File prefs = new File(root, "shared_prefs");
+        assertTrue(prefs.mkdir());
+        Files.write(new File(prefs, PACKAGE + "_preferences.xml").toPath(), "<map/>".getBytes(StandardCharsets.UTF_8));
+        return root;
+    }
+
+    @Test
+    public void refusesUnexpectedFilesAddedAfterPreparation() throws IOException {
+        for (String path : new String[]{"shared_prefs/private_auth.xml", "shared_prefs/other_preferences.xml",
+                "files/unrelated/value", "outside.xml"}) {
+            File root = preparedBackup();
+            File extra = new File(root, path);
+            Files.createDirectories(extra.getParentFile().toPath());
+            Files.write(extra.toPath(), new byte[]{1});
+            File zip = folder.newFile();
+            assertFalse(ZipHelper2.zipBackup(root, zip, PACKAGE));
+            assertFalse(zip.exists());
+        }
+    }
+
+    @Test
+    public void refusesSymlinksAndMissingPreferences() throws IOException {
+        File root = preparedBackup();
+        File link = new File(root, "shared_prefs/yt_service_prefs.xml");
+        Files.createSymbolicLink(link.toPath(), folder.newFile().toPath());
+        assertFalse(ZipHelper2.zipBackup(root, folder.newFile(), PACKAGE));
+        assertFalse(ZipHelper2.zipBackup(folder.newFolder(), folder.newFile(), PACKAGE));
+    }
+
+    @Test
+    public void roundTripsBothSupportedSettingsDirectories() throws IOException {
+        File root = preparedBackup();
+        File target = folder.newFolder();
+        File zip = folder.newFile();
+        String[] paths = {"files/app_prefs/profile/settings", "files/yt_service_prefs/settings"};
+        for (String path : paths) {
+            File item = new File(root, path);
+            Files.createDirectories(item.getParentFile().toPath());
+            Files.write(item.toPath(), new byte[]{42});
+        }
+        assertTrue(ZipHelper2.zipBackup(root, zip, PACKAGE));
+        ZipHelper2.unzipBackup(zip, target, PACKAGES);
+        for (String path : paths) {
+            assertEquals(42, Files.readAllBytes(new File(target, PACKAGE + "/Backup/" + path).toPath())[0]);
+        }
+    }
+
+    @Test
+    public void refusesCorruptCrcAfterValidEntry() throws IOException {
+        File zip = archive(PREFERENCES, PACKAGE + "/Backup/files/app_prefs/settings");
+        byte[] data = Files.readAllBytes(zip.toPath());
+        // The last central directory record carries the second entry's CRC at offset 16.
+        int offset = data.length - 46;
+        while (offset >= 0 && !(data[offset] == 'P' && data[offset + 1] == 'K'
+                && data[offset + 2] == 1 && data[offset + 3] == 2)) offset--;
+        assertTrue(offset >= 0);
+        data[offset + 16] ^= 1;
+        Files.write(zip.toPath(), data);
+        File stage = folder.newFolder();
+        try {
+            ZipHelper2.unzipBackup(zip, stage, PACKAGES);
+            fail("Corrupted archive accepted");
+        } catch (IOException expected) {
+            assertTrue(new File(stage, PREFERENCES).isFile());
+        }
+    }
+
     private File archive(String... entries) throws IOException {
         File file = folder.newFile();
         try (ZipOutputStream output = new ZipOutputStream(new FileOutputStream(file))) {
