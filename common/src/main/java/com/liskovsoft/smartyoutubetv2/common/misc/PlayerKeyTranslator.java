@@ -18,7 +18,7 @@ public class PlayerKeyTranslator extends GlobalKeyTranslator {
     private final GeneralData mGeneralData;
     private final Context mContext;
     private final Runnable likeAction = () -> {
-        PlaybackPresenter playbackPresenter = getPlaybackPresenter();
+        PlaybackPresenter playbackPresenter = getPlayerPresenter();
         if (playbackPresenter != null && playbackPresenter.getView() != null) {
             int currentState = playbackPresenter.getView().getButtonState(R.id.action_thumbs_up);
             playbackPresenter.onButtonClicked(R.id.action_thumbs_up, currentState);
@@ -26,7 +26,7 @@ public class PlayerKeyTranslator extends GlobalKeyTranslator {
         }
     };
     private final Runnable dislikeAction = () -> {
-        PlaybackPresenter playbackPresenter = getPlaybackPresenter();
+        PlaybackPresenter playbackPresenter = getPlayerPresenter();
         if (playbackPresenter != null && playbackPresenter.getView() != null) {
             int currentState = playbackPresenter.getView().getButtonState(R.id.action_thumbs_down);
             playbackPresenter.onButtonClicked(R.id.action_thumbs_down, currentState);
@@ -38,7 +38,7 @@ public class PlayerKeyTranslator extends GlobalKeyTranslator {
     private final Runnable volumeUpAction = () -> volumeUp(true);
     private final Runnable volumeDownAction = () -> volumeUp(false);
     private final Runnable speedToggleAction = () -> {
-        PlaybackPresenter playbackPresenter = getPlaybackPresenter();
+        PlaybackPresenter playbackPresenter = getPlayerPresenter();
         if (playbackPresenter != null && playbackPresenter.getView() != null) {
             float currentSpeed = playbackPresenter.getView().getSpeed();
             playbackPresenter.onButtonClicked(R.id.action_video_speed, currentSpeed != 1.0f ? PlayerUI.BUTTON_ON : PlayerUI.BUTTON_OFF);
@@ -167,7 +167,7 @@ public class PlayerKeyTranslator extends GlobalKeyTranslator {
         float[] speedSteps = data.isLongSpeedListEnabled() ? Utils.SPEED_LIST_LONG :
                 data.isExtraLongSpeedListEnabled() ? Utils.SPEED_LIST_EXTRA_LONG : Utils.SPEED_LIST_SHORT;
 
-        PlaybackPresenter playbackPresenter = getPlaybackPresenter();
+        PlaybackPresenter playbackPresenter = getPlayerPresenter();
 
         if (playbackPresenter != null && playbackPresenter.getView() != null) {
             float currentSpeed = playbackPresenter.getView().getSpeed();
@@ -188,14 +188,14 @@ public class PlayerKeyTranslator extends GlobalKeyTranslator {
     }
 
     private void volumeUp(boolean up) {
-        PlaybackPresenter playbackPresenter = getPlaybackPresenter();
+        PlaybackPresenter playbackPresenter = getPlayerPresenter();
 
         if (playbackPresenter != null && playbackPresenter.getView() != null) {
             Utils.volumeUp(mContext, playbackPresenter.getView(), up);
         }
     }
 
-    private PlaybackPresenter getPlaybackPresenter() {
+    private PlaybackPresenter getPlayerPresenter() {
         return PlaybackPresenter.instance(mContext);
     }
 
