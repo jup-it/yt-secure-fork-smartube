@@ -115,7 +115,7 @@ public class MessageHelpers {
         try {
             Thread.sleep(5_000);
         } catch (InterruptedException e) {
-            // Exception details are intentionally omitted from production logs.
+            Thread.currentThread().interrupt();
         }
     }
 

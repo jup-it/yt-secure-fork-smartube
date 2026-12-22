@@ -245,7 +245,7 @@ public class TrackErrorFixer extends DefaultMediaSourceEventListener {
                 try {
                     Thread.sleep(10_000);
                 } catch (InterruptedException e) {
-                    // Exception details are intentionally omitted from production logs.
+                    Thread.currentThread().interrupt();
                 }
             }
         }

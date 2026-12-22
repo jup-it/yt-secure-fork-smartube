@@ -124,7 +124,7 @@ public class OAuth2AccountManager extends OAuth2AccountManagerBase {
 
             persistRefreshToken(token.getRefreshToken());
         } catch (InterruptedException e) {
-            // NOP
+            Thread.currentThread().interrupt();
         } finally {
             mUserCodeResult = null;
         }
