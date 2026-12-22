@@ -21,8 +21,10 @@ public class RateLimitInterceptor implements Interceptor {
 
             try {
                 Thread.sleep(1_000);
-            } catch (InterruptedException ignored) {
-                // NOP
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                response.close();
+                throw new java.io.InterruptedIOException("Rate limit wait interrupted");
             }
         }
 

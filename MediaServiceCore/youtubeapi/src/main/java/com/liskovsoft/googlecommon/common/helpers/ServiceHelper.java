@@ -325,7 +325,7 @@ public class ServiceHelper {
         try {
             Thread.sleep(time);
         } catch (InterruptedException e) {
-            // NOP
+            Thread.currentThread().interrupt();
         }
     }
 }

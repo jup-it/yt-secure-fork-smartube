@@ -147,6 +147,7 @@ public class LoungeService {
                 Log.e(TAG, "Oops. Stopping. Listening thread interrupted.");
                 break;
             } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
                 Log.e(TAG, "Oops. Stopping. Listening thread interrupted.");
                 break;
             } catch (NullPointerException e) {
