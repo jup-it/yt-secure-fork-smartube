@@ -79,12 +79,17 @@ public class BackupAndRestoreHelper implements OnResult {
             File zipFile = null;
             try {
                 zipFile = File.createTempFile("backup-export-", ".zip", mContext.getCacheDir());
-                if (ZipHelper2.zipBackup(backupDir, zipFile, mContext.getPackageName())) file.copyFrom(zipFile);
-            } catch (IOException e) {
-                MessageHelpers.showLongMessage(mContext, "Failed to prepare backup");
+                if (!ZipHelper2.zipBackup(backupDir, zipFile, mContext.getPackageName())) {
+                    throw new IOException("Backup validation failed");
+                }
+                file.copyFrom(zipFile);
+            } catch (IOException | SecurityException e) {
+                MessageHelpers.showLongMessage(mContext, "Failed to export backup");
             } finally {
                 if (zipFile != null) zipFile.delete();
             }
+        } else {
+            MessageHelpers.showLongMessage(mContext, "Backup destination unavailable");
         }
 
         //Uri uri = FileProvider.getUriForFile(
