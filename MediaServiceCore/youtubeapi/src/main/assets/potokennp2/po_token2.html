@@ -24,65 +24,6 @@
 /**
  * MOD: old webview support
  */
-if (typeof Promise === "undefined") {
-  (function () {
-    function PromisePolyfill(fn) {
-      var state = "pending",
-        value,
-        deferred = [];
-
-      function resolve(newValue) {
-        try {
-          if (
-            newValue &&
-            typeof newValue.then === "function"
-          ) {
-            newValue.then(resolve, reject);
-            return;
-          }
-          state = "resolved";
-          value = newValue;
-          setTimeout(function () {
-            deferred.forEach(function (handler) {
-              handler(value);
-            });
-          }, 0);
-        } catch (e) {
-          reject(e);
-        }
-      }
-
-      function reject(reason) {
-        state = "rejected";
-        value = reason;
-        setTimeout(function () {
-          deferred.forEach(function (handler) {
-            handler(value);
-          });
-        }, 0);
-      }
-
-      this.then = function (onResolved) {
-        return new PromisePolyfill(function (resolve) {
-          deferred.push(function () {
-            resolve(onResolved(value));
-          });
-          if (state === "resolved") {
-            resolve(value);
-          }
-        });
-      };
-
-      fn(resolve, reject);
-    }
-
-    window.Promise = PromisePolyfill;
-  })();
-}
-
-/**
- * MOD: old webview support
- */
 if (typeof window.Symbol !== "function") {
   (function() {
     var idCounter = 0;
@@ -206,6 +147,10 @@ function snapshot(args) {
 }
 
 function runBotGuard(challengeData) {
+  // The Android host catches synchronous initialization failures and promise rejections.
+  if (typeof window.Promise !== "function") {
+    throw new Error("BotGuard requires native WebView Promise support");
+  }
   if (!challengeData || !challengeData.interpreterJavascript ||
       typeof challengeData.globalName !== "string" || !/^[A-Za-z_$][A-Za-z0-9_$]{0,127}$/.test(challengeData.globalName) ||
       typeof challengeData.program !== "string" || !challengeData.program.length ||
