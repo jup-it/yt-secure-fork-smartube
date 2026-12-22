@@ -8,6 +8,7 @@ import android.os.Environment
 import android.provider.MediaStore
 import androidx.annotation.RequiresApi
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 
@@ -227,16 +228,17 @@ internal class MediaStoreFile @JvmOverloads constructor(
         return resolver.openOutputStream(uri)
     }
 
+    @Throws(IOException::class)
     fun copyFrom(src: File) {
-        val uri = findUri() ?: run {
-            createNewFile()
-            findUri()
-        } ?: return
+        src.inputStream().use { input ->
+            val uri = findUri() ?: run {
+                createNewFile()
+                findUri()
+            } ?: throw IOException("Backup destination unavailable")
 
-        resolver.openOutputStream(uri)?.use { out ->
-            src.inputStream().use { input ->
-                input.copyTo(out)
-            }
+            // Truncate old contents when replacing a larger ZIP with a shorter one.
+            val output = resolver.openOutputStream(uri, "wt") ?: throw IOException("Cannot open backup output")
+            output.use { input.copyTo(it) }
         }
     }
 

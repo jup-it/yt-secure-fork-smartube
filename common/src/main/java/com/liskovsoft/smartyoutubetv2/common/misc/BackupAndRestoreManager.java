@@ -412,9 +412,11 @@ public class BackupAndRestoreManager implements MotherActivity.OnPermissions {
                 if (ZipHelper2.zipBackup(currentBackup, tmp, mContext.getPackageName())) {
                     File zipFile = new File(getExternalStorageDirectory(), "SmartTubeBackup.zip");
                     Files.copy(tmp.toPath(), zipFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                } else {
+                    MessageHelpers.showLongMessage(mContext, "Failed to prepare backup");
                 }
-            } catch (IOException e) {
-                Log.e(TAG, "Unable to export backup");
+            } catch (IOException | SecurityException e) {
+                MessageHelpers.showLongMessage(mContext, "Failed to export backup");
             } finally {
                 if (tmp != null) tmp.delete();
             }
