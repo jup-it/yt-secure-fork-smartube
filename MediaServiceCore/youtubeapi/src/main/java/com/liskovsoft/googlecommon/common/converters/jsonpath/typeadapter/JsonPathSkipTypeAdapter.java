@@ -1,14 +1,10 @@
 package com.liskovsoft.googlecommon.common.converters.jsonpath.typeadapter;
 
 import com.jayway.jsonpath.ParseContext;
-import com.liskovsoft.googlecommon.common.converters.jsonpath.typeadapter.JsonPathTypeAdapter;
-
-import org.apache.commons.io.input.ReaderInputStream;
-
-import java.io.BufferedReader;
+import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
 import java.lang.reflect.Type;
 
 public class JsonPathSkipTypeAdapter<T> extends JsonPathTypeAdapter<T> {
@@ -22,20 +18,21 @@ public class JsonPathSkipTypeAdapter<T> extends JsonPathTypeAdapter<T> {
 
     @Override
     protected InputStream process(InputStream is) {
-        return skipFirstLine(is);
-    }
-
-    private InputStream skipFirstLine(InputStream is) {
-        BufferedReader reader = new BufferedReader(new InputStreamReader(is));
-
+        // Skip the prefix without allocating a string or re-encoding the JSON body.
+        BufferedInputStream input = new BufferedInputStream(is);
         try {
-            if (reader.readLine() == null) {
-                return is; // Empty stream, no buffered payload.
+            int next;
+            while ((next = input.read()) != -1) {
+                if (next == '\n') break;
+                if (next == '\r') {
+                    input.mark(1);
+                    if (input.read() != '\n') input.reset();
+                    break;
+                }
             }
+            return input;
         } catch (IOException e) {
-            throw new java.io.UncheckedIOException(e);
+            throw new UncheckedIOException(e);
         }
-
-        return new ReaderInputStream(reader, "UTF-8");
     }
 }
