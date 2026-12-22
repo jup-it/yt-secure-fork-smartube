@@ -1,3 +1,4 @@
+(function() {
 var dJ = function(W, H, P, g, d, E, S, y, Q, D) {
         for (Q = 9; Q != 52;)
             if (Q == 19) Q = (H & 104) == H ? 16 : 13;
