@@ -345,7 +345,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     private void sortSections() {
         // NOTE: Comparator.comparingInt API >= 24
         Collections.sort(mSections, (o1, o2) -> {
-            return getSidebarService().getSectionIndex(o1.getId()) - getSidebarService().getSectionIndex(o2.getId());
+            return Integer.compare(getSidebarService().getSectionIndex(o1.getId()), getSidebarService().getSectionIndex(o2.getId()));
         });
     }
 

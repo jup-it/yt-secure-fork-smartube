@@ -118,7 +118,7 @@ public class DisplaySyncHelper implements UhdHelperListener {
             int width1 = mode1.getPhysicalWidth();
             int width2 = mode2.getPhysicalWidth();
 
-            return width2 - width1;
+            return Integer.compare(width2, width1);
         });
 
         for (Mode mode : allModes) {

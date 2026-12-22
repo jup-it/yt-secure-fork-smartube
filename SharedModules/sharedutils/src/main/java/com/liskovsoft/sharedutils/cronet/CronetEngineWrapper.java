@@ -195,7 +195,7 @@ public final class CronetEngineWrapper {
       int typePreferenceLeft = evaluateCronetProviderType(providerLeft.getName());
       int typePreferenceRight = evaluateCronetProviderType(providerRight.getName());
       if (typePreferenceLeft != typePreferenceRight) {
-        return typePreferenceLeft - typePreferenceRight;
+        return Integer.compare(typePreferenceLeft, typePreferenceRight);
       }
       return -compareVersionStrings(providerLeft.getVersion(), providerRight.getVersion());
     }
