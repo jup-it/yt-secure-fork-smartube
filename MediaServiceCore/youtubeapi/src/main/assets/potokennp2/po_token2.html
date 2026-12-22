@@ -26,7 +26,7 @@
  */
 if (typeof Promise === "undefined") {
   (function () {
-    function Promise(fn) {
+    function PromisePolyfill(fn) {
       var state = "pending",
         value,
         deferred = [];
@@ -63,7 +63,7 @@ if (typeof Promise === "undefined") {
       }
 
       this.then = function (onResolved) {
-        return new Promise(function (resolve) {
+        return new PromisePolyfill(function (resolve) {
           deferred.push(function () {
             resolve(onResolved(value));
           });
@@ -76,7 +76,7 @@ if (typeof Promise === "undefined") {
       fn(resolve, reject);
     }
 
-    window.Promise = Promise;
+    window.Promise = PromisePolyfill;
   })();
 }
 
@@ -88,7 +88,7 @@ if (typeof window.Symbol !== "function") {
     var idCounter = 0;
     var globalSymbolRegistry = {};
 
-    var SymbolPolyfill = function Symbol(description) {
+    var SymbolPolyfill = function (description) {
       description = description === undefined ? "" : String(description);
 
       var symbol = "__@@symbol_" + description + "_" + (idCounter++) + "__";
