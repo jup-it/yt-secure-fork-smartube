@@ -29,9 +29,11 @@ public class JsonPathSkipTypeAdapter<T> extends JsonPathTypeAdapter<T> {
         BufferedReader reader = new BufferedReader(new InputStreamReader(is));
 
         try {
-            reader.readLine(); // this will read the first line
+            if (reader.readLine() == null) {
+                return is; // Empty stream, no buffered payload.
+            }
         } catch (IOException e) {
-            // Exception details are intentionally omitted from production logs.
+            throw new java.io.UncheckedIOException(e);
         }
 
         return new ReaderInputStream(reader, "UTF-8");
