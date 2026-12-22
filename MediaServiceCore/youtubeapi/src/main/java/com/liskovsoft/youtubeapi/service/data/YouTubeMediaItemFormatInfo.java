@@ -623,13 +623,8 @@ public class YouTubeMediaItemFormatInfo implements MediaItemFormatInfo {
             return null;
         }
 
-        String url = null;
-        // mMP4Videos
         List<MediaFormat> videos = mAdaptiveFormats != null ? mAdaptiveFormats : mUrlFormats;
-        for (MediaFormat item : videos) {
-            url = item.getUrl();
-            break; // get first item
-        }
+        String url = videos.isEmpty() ? null : videos.get(0).getUrl();
         String result = Helpers.runMultiMatcher(url, durationPattern1, durationPattern2);
 
         if (result == null) {
