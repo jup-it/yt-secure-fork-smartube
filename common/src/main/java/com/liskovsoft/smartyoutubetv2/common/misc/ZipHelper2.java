@@ -1,14 +1,15 @@
 package com.liskovsoft.smartyoutubetv2.common.misc;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.util.Collections;
 import java.util.Enumeration;
 import java.util.Set;
 import java.util.zip.CRC32;
@@ -23,32 +24,68 @@ public class ZipHelper2 {
 
     public static boolean zipBackup(File backupDir, File zipFile, String packageName) {
         try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(zipFile))) {
-            if (!backupDir.isDirectory()) throw new IOException("Backup directory unavailable");
-            zipFileRecursive(zos, backupDir, "data/" + packageName + "/Backup/");
-            return true;
+            Path root = backupDir.toPath();
+            if (!Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Backup directory unavailable");
+            if (packageName.isEmpty() || packageName.contains("/") || packageName.equals(".") || packageName.equals("..")) {
+                throw new IOException("Invalid backup package");
+            }
+            Export export = new Export(zos, packageName);
+            export.add(root, packageName + "/Backup");
+            if (!export.hasPreferences) throw new IOException("No supported preferences to export");
         } catch (IOException e) {
             zipFile.delete();
             return false;
         }
+        if (zipFile.length() > MAX_ARCHIVE_BYTES) {
+            zipFile.delete();
+            return false;
+        }
+        return true;
     }
 
-    private static void zipFileRecursive(ZipOutputStream zos, File file, String base) throws IOException {
-        if (Files.isSymbolicLink(file.toPath())) throw new IOException("Backup contains a symbolic link");
-        if (file.isDirectory()) {
-            File[] children = file.listFiles();
-            if (children != null) {
-                for (File child : children) {
-                    zipFileRecursive(zos, child, base + child.getName() + "/");
+    private static final class Export {
+        private final ZipOutputStream output;
+        private final Set<String> packages;
+        private final byte[] buffer = new byte[8192];
+        private int entries;
+        private long totalBytes;
+        private boolean hasPreferences;
+
+        Export(ZipOutputStream output, String packageName) {
+            this.output = output;
+            packages = Collections.singleton(packageName);
+        }
+
+        void add(Path path, String name) throws IOException {
+            // Recheck the staging tree at export time, including files added after preparation.
+            if (++entries > MAX_ENTRIES - 1 || name.length() + 5 > 1024 || name.indexOf('\\') >= 0) {
+                throw new IOException("Invalid or oversized backup tree");
+            }
+            String[] parts = name.split("/", -1);
+            boolean directory = Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS);
+            if (parts.length > 12 || !isAllowedPath(parts, directory, packages)) {
+                throw new IOException("Unsupported export path");
+            }
+            if (directory) {
+                File[] children = path.toFile().listFiles();
+                if (children == null) throw new IOException("Cannot list backup directory");
+                for (File child : children) add(child.toPath(), name + "/" + child.getName());
+                return;
+            }
+            if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Invalid backup file");
+            output.putNextEntry(new ZipEntry("data/" + name));
+            long bytes = 0;
+            try (InputStream input = Files.newInputStream(path, LinkOption.NOFOLLOW_LINKS)) {
+                int count;
+                while ((count = input.read(buffer)) != -1) {
+                    bytes += count;
+                    totalBytes += count;
+                    if (bytes > MAX_FILE_BYTES || totalBytes > MAX_ARCHIVE_BYTES) throw new IOException("Backup too large");
+                    output.write(buffer, 0, count);
                 }
             }
-        } else {
-            zos.putNextEntry(new ZipEntry(base.substring(0, base.length() - 1)));
-            try (FileInputStream fis = new FileInputStream(file)) {
-                byte[] buf = new byte[8192];
-                int len;
-                while ((len = fis.read(buf)) > 0) zos.write(buf, 0, len);
-            }
-            zos.closeEntry();
+            output.closeEntry();
+            hasPreferences |= "shared_prefs".equals(parts[2]);
         }
     }
 
