@@ -225,11 +225,7 @@ public class YouTubeMPDBuilder implements MPDBuilder {
             return;
         }
 
-        MediaFormat firstItem = null;
-        for (MediaFormat item : filtered) {
-            firstItem = item;
-            break;
-        }
+        MediaFormat firstItem = filtered.get(0);
 
         writeMediaListPrologue(String.valueOf(mId++), MediaFormatUtils.extractMimeType(firstItem), firstItem.getLanguage());
 
@@ -702,12 +698,12 @@ public class YouTubeMPDBuilder implements MPDBuilder {
     }
 
     private boolean isLive() {
-        for (MediaFormat item : mMP4Videos) {
-            return MediaFormatUtils.isLiveMedia(item);
+        if (!mMP4Videos.isEmpty()) {
+            return MediaFormatUtils.isLiveMedia(mMP4Videos.iterator().next());
         }
 
-        for (MediaFormat item : mWEBMVideos) {
-            return MediaFormatUtils.isLiveMedia(item);
+        if (!mWEBMVideos.isEmpty()) {
+            return MediaFormatUtils.isLiveMedia(mWEBMVideos.iterator().next());
         }
 
         return false;

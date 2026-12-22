@@ -84,20 +84,12 @@ class CombinedQueryString implements UrlQueryString {
 
     @Override
     public boolean isEmpty() {
-        for (UrlQueryString queryString : mQueryStrings) {
-            return queryString.isEmpty();
-        }
-
-        return true;
+        return mQueryStrings.isEmpty() || mQueryStrings.get(0).isEmpty();
     }
 
     @Override
     public boolean isValid() {
-        for (UrlQueryString queryString : mQueryStrings) {
-            return queryString.isValid();
-        }
-
-        return false;
+        return !mQueryStrings.isEmpty() && mQueryStrings.get(0).isValid();
     }
 
     @Override
@@ -115,10 +107,6 @@ class CombinedQueryString implements UrlQueryString {
     @NonNull
     @Override
     public String toString() {
-        for (UrlQueryString queryString : mQueryStrings) {
-            return queryString.toString();
-        }
-
-        return super.toString();
+        return mQueryStrings.isEmpty() ? super.toString() : mQueryStrings.get(0).toString();
     }
 }

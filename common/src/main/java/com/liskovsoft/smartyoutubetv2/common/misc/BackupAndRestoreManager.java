@@ -284,14 +284,8 @@ public class BackupAndRestoreManager implements MotherActivity.OnPermissions {
     }
 
     private File getBackup() {
-        File currentBackup = null;
-
-        for (File backupDir : getBackupDirs()) {
-            currentBackup = backupDir;
-            break;
-        }
-
-        return currentBackup;
+        List<File> dirs = getBackupDirs();
+        return dirs.isEmpty() ? null : dirs.get(0);
     }
 
     private File getBackupCheck(String backupName) {
