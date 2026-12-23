@@ -1,6 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.common.prefs;
 
 import android.annotation.SuppressLint;
+import com.liskovsoft.smartyoutubetv2.common.exoplayer.audio.CinemaAudioProcessor;
 import android.content.Context;
 import android.os.Build.VERSION;
 
@@ -97,6 +98,7 @@ public class PlayerTweaksData implements ProfileChangeListener {
     private boolean mIsChapterNotificationEnabled;
     private boolean mIsPlayerUiOnNextEnabled;
     private boolean mIsPlayerAutoVolumeEnabled;
+    private int mSoundMode;
     private boolean mIsSyncRowButtonIndexEnabled;
     private boolean mIsUnsafeAudioFormatsEnabled;
     private boolean mIsLoopShortsEnabled;
@@ -544,6 +546,15 @@ public class PlayerTweaksData implements ProfileChangeListener {
         persistData();
     }
 
+    public int getSoundMode() {
+        return mSoundMode;
+    }
+
+    public void setSoundMode(int mode) {
+        mSoundMode = CinemaAudioProcessor.validMode(mode);
+        persistNow();
+    }
+
     public boolean isPlayerAutoVolumeEnabled() {
         return mIsPlayerAutoVolumeEnabled;
     }
@@ -790,6 +801,7 @@ public class PlayerTweaksData implements ProfileChangeListener {
         //mIsSabrLiveEnabled = Helpers.parseBoolean(split, 61, false);
         mIsLiveEdgeEnabled = Helpers.parseBoolean(split, 62, false);
         mIsQuickSkipChaptersEnabled = Helpers.parseBoolean(split, 63, false);
+        mSoundMode = CinemaAudioProcessor.validMode(Helpers.parseInt(split, 64, CinemaAudioProcessor.OFF));
 
         updateDefaultValues();
     }
@@ -818,7 +830,7 @@ public class PlayerTweaksData implements ProfileChangeListener {
                 mIsOculusQuestFixEnabled, null, mIsExtraLongSpeedListEnabled, mIsQuickSkipVideosEnabled, mIsNetworkErrorFixingDisabled, mIsCommentsPlacedLeft,
                 null, mIsAudioFocusEnabled, mIsDontResizeVideoToFitDialogEnabled, mIsSuggestionsHorizontallyScrolled,
                 mIsQuickSkipShortsAltEnabled, mIsQuickSkipVideosAltEnabled, mIsAudioTimeStretchingEnabled, mIsQueueRespectsPlaybackMode, null,
-                mIsLiveEdgeEnabled, mIsQuickSkipChaptersEnabled
+                mIsLiveEdgeEnabled, mIsQuickSkipChaptersEnabled, mSoundMode
                 ));
     }
 

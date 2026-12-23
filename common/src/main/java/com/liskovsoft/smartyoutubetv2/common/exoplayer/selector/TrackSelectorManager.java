@@ -1,6 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.common.exoplayer.selector;
 
 import android.content.Context;
+import com.liskovsoft.smartyoutubetv2.common.exoplayer.audio.DrcTracks;
 import android.os.Build;
 import android.text.TextUtils;
 import android.util.Pair;
@@ -50,6 +51,11 @@ public class TrackSelectorManager implements TrackSelectorCallback {
     private final Renderer[] mRenderers = new Renderer[3];
     private final MediaTrack[] mSelectedTracks = new MediaTrack[3];
     private boolean mIsMergedSource;
+    private volatile boolean preferDrc;
+
+    public void setPreferDrc(boolean enabled) {
+        preferDrc = enabled;
+    }
 
     public TrackSelectorManager(Context context) {
         mContext = context.getApplicationContext();
@@ -501,7 +507,9 @@ public class TrackSelectorManager implements TrackSelectorCallback {
                     int bounds = originTrack.inBounds(mediaTrack);
 
                     // Multiple ru track fix (same id!) Example: https://www.youtube.com/watch?v=l3htINlc2ic
-                    if (bounds == 0 && MediaTrack.bitrateEquals(originTrack, mediaTrack)) {
+                    if (bounds == 0 && MediaTrack.bitrateEquals(originTrack, mediaTrack)
+                            && (!preferDrc || !(originTrack instanceof AudioTrack)
+                            || TrackSelectorUtil.isDrc(originTrack.format) == TrackSelectorUtil.isDrc(mediaTrack.format))) {
                         result = mediaTrack;
                         break outerloop;
                     }
@@ -555,6 +563,16 @@ public class TrackSelectorManager implements TrackSelectorCallback {
             }
         }
 
+        // A saved ID or a concrete UI track is an explicit choice. Only adapt automatic audio.
+        if (preferDrc && originTrack instanceof AudioTrack && originTrack.format != null
+                && originTrack.format.id == null && originTrack.groupIndex < 0 && result.groupIndex >= 0) {
+            for (MediaTrack candidate : renderer.mediaTracks[result.groupIndex]) {
+                if (candidate != null && DrcTracks.isCompanion(result.format, candidate.format)
+                        && !hasPlaybackGlitch(candidate)) {
+                    return candidate;
+                }
+            }
+        }
         Log.d(TAG, "findBestMatch: Found: " + result.format);
 
         return result;
@@ -827,6 +845,9 @@ public class TrackSelectorManager implements TrackSelectorCallback {
 
         String formatId = format.width + format.height + format.frameRate + format.sampleMimeType + hdrTag + format.language;
 
+        if (preferDrc && mediaTrack instanceof AudioTrack && TrackSelectorUtil.isDrc(format)) {
+            formatId += "-drc";
+        }
         Integer bitrate = mBlacklist.get(formatId);
 
         //if (bitrate == null || (bitrate < format.bitrate || mediaTrack instanceof AudioTrack)) {
