@@ -44,6 +44,7 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.SponsorBlockData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
+import com.liskovsoft.smartyoutubetv2.common.exoplayer.audio.CinemaAudioProcessor;
 import com.liskovsoft.youtubeapi.service.YouTubeMediaItemService;
 import com.liskovsoft.youtubeapi.playlist.impl.YouTubePlaylistInfo;
 
@@ -80,6 +81,7 @@ public class AppDialogUtil {
     private static final int PLAYER_ENGINE_ID = 147;
     private static final int IGNORE_DURATION_ID = 148;
     private static final int SLEEP_TIMER_ID = 149;
+    private static final int SOUND_MODE_ID = 150;
     private static final int SUBTITLE_STYLES_ID = 45;
     private static final int SUBTITLE_SIZE_ID = 46;
     private static final int SUBTITLE_POSITION_ID = 47;
@@ -458,6 +460,25 @@ public class AppDialogUtil {
         return OptionCategory.from(AUDIO_DELAY_ID, OptionCategory.TYPE_CHECKBOX_LIST, title, items);
     }
 
+    public static OptionCategory createSoundModeCategory(Context context, Runnable onChange) {
+        PlayerTweaksData prefs = PlayerTweaksData.instance(context);
+        List<OptionItem> options = new ArrayList<>();
+        for (int[] item : new int[][] {
+                {CinemaAudioProcessor.OFF, R.string.option_disabled, R.string.sound_original_desc},
+                {CinemaAudioProcessor.CINEMA, R.string.sound_cinema, R.string.sound_cinema_desc},
+                {CinemaAudioProcessor.NIGHT, R.string.sound_night, R.string.sound_night_desc}}) {
+            int mode = item[0];
+            options.add(UiOptionItem.from(context.getString(item[1]), context.getString(item[2]), option -> {
+                if (option.isSelected() && prefs.getSoundMode() != mode) {
+                    prefs.setSoundMode(mode);
+                    onChange.run();
+                }
+            }, prefs.getSoundMode() == mode));
+        }
+        return OptionCategory.from(SOUND_MODE_ID, OptionCategory.TYPE_RADIO_LIST,
+                context.getString(R.string.sound_stabilizer), options);
+    }
+
     public static OptionCategory createAudioVolumeCategory(Context context) {
         return createAudioVolumeCategory(context, () -> {});
     }
@@ -469,7 +490,9 @@ public class AppDialogUtil {
 
         List<OptionItem> options = new ArrayList<>();
 
-        for (int scalePercent : Helpers.range(0, 300, 5)) {
+        boolean stabilized = PlayerTweaksData.instance(context).getSoundMode() != CinemaAudioProcessor.OFF;
+        int maximum = stabilized ? 100 : 300;
+        for (int scalePercent : Helpers.range(0, maximum, 5)) {
             float scale = scalePercent / 100f;
             options.add(UiOptionItem.from(String.format("%s%%", scalePercent),
                     optionItem -> {
@@ -482,7 +505,7 @@ public class AppDialogUtil {
 
                         onSetCallback.run();
                     },
-                    Helpers.floatEquals(scale, playerData.getPlayerVolume())));
+                    Helpers.floatEquals(scale, Math.min(maximum / 100f, playerData.getPlayerVolume()))));
         }
 
         return OptionCategory.from(AUDIO_VOLUME_ID, OptionCategory.TYPE_RADIO_LIST, title, options);

@@ -47,6 +47,9 @@ public class HQDialogController extends BasePlayerController {
         fitVideoIntoDialog();
 
         addQualityCategories();
+        addCategoryInt(AppDialogUtil.createSoundModeCategory(getContext(), () -> {
+            if (getPlayer() != null) getPlayer().restartEngine();
+        }));
         addAudioLanguage();
         addPresetsCategory();
         addVideoZoomCategory();

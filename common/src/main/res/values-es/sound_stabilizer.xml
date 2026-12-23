@@ -1,0 +1,8 @@
+<resources>
+    <string name="sound_stabilizer">Estabilizador de sonido</string>
+    <string name="sound_cinema">Cine</string>
+    <string name="sound_night">Nocturno</string>
+    <string name="sound_original_desc">Usar los ajustes de volumen originales.</string>
+    <string name="sound_cinema_desc">Prefiere una pista DRC equivalente o reduce suavemente las escenas fuertes en PCM mono o estéreo.</string>
+    <string name="sound_night_desc">Prefiere una pista DRC equivalente o reduce con mayor intensidad las escenas fuertes en PCM mono o estéreo.</string>
+</resources>
