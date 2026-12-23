@@ -2,6 +2,8 @@ package com.liskovsoft.sharedutils.okhttp;
 
 import androidx.annotation.NonNull;
 
+import com.liskovsoft.sharedutils.BuildConfig;
+
 import okhttp3.Dns;
 import okhttp3.HttpUrl;
 import okhttp3.OkHttpClient;
@@ -103,12 +105,12 @@ public class PublicDnsResolver implements Dns {
         // Public bootstrap addresses avoid a DNS lookup of the DoH server itself.
         // TLS authenticates the dns.google hostname using Android's trust store.
         return new PublicDnsResolver("https://dns.google/dns-query", systemFallback,
-                "8.8.8.8", "8.8.4.4", "2001:4860:4860::8888", "2001:4860:4860::8844");
+                BuildConfig.GOOGLE_DOH_ADDRESSES.split(","));
     }
 
     public static Dns cloudflare() {
         // Public bootstrap addresses for cloudflare-dns.com, authenticated by TLS.
         return new PublicDnsResolver("https://cloudflare-dns.com/dns-query", true,
-                "1.1.1.1", "1.0.0.1", "2606:4700:4700::1111", "2606:4700:4700::1001");
+                BuildConfig.CLOUDFLARE_DOH_ADDRESSES.split(","));
     }
 }
