@@ -32,7 +32,11 @@ internal object BotGuardIdentity {
     /**
      * Chromium four-component version used when the WebView package version is unavailable.
      */
-    private const val FALLBACK_CHROME_VERSION = "158.0.0.0"
+    private const val FALLBACK_CHROME_MAJOR = "158"
+
+    private fun chromiumVersion(major: String, build: String = "0", patch: String = "0") =
+        "$major.0.$build.$patch"
+
     private val SYSTEM_PART = Regex("^Mozilla/5\\.0 \\([^)]*\\)")
     private val CHROME_VERSION = Regex("^[0-9]+(\\.[0-9]+){3}$")
     private val AMAZON_VERSION = Regex("^([0-9]+)\\..*\\.([0-9]+)\\.([0-9]+)\\.[0-9]+$")
@@ -47,7 +51,7 @@ internal object BotGuardIdentity {
     val userAgent: String by lazy {
         val packageVersion = WebViewCompat.getCurrentWebViewPackage(AppService.instance().context)?.versionName
 
-        String.format(TEMPLATE, chromeVersionOf(packageVersion) ?: FALLBACK_CHROME_VERSION)
+        String.format(TEMPLATE, chromeVersionOf(packageVersion) ?: chromiumVersion(FALLBACK_CHROME_MAJOR))
     }
 
     /**
@@ -57,7 +61,7 @@ internal object BotGuardIdentity {
     fun chromeVersionOf(versionName: String?): String? = when {
         versionName == null -> null
         CHROME_VERSION.matches(versionName) -> versionName
-        else -> AMAZON_VERSION.matchEntire(versionName)?.groupValues?.let { "${it[1]}.0.${it[2]}.${it[3]}" }
+        else -> AMAZON_VERSION.matchEntire(versionName)?.groupValues?.let { chromiumVersion(it[1], it[2], it[3]) }
     }
 
     /**

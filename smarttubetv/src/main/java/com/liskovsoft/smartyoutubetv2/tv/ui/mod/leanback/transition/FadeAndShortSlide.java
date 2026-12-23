@@ -131,12 +131,12 @@ public class FadeAndShortSlide extends Visibility {
         }
     };
 
-    final CalculateSlide sCalculateTopBottom = new CalculateSlide() {
+    static final CalculateSlide sCalculateTopBottom = new CalculateSlide() {
         @Override
         public float getGoneY(FadeAndShortSlide t, ViewGroup sceneRoot, View view, int[] position) {
             final int viewCenter = position[1] + view.getHeight() / 2;
             sceneRoot.getLocationOnScreen(position);
-            Rect center = getEpicenter();
+            Rect center = t.getEpicenter();
             final int sceneRootCenter = center == null ? (position[1] + sceneRoot.getHeight() / 2)
                     : center.centerY();
             if (viewCenter < sceneRootCenter) {
