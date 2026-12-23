@@ -149,6 +149,11 @@ public class ExoPlayerInitializer {
     }
 
     private void setupVolumeBoost(SimpleExoPlayer player) {
+        // Never stack Android's gain effect with the DRC track or the PCM compressor.
+        if (mPlayerTweaksData.getSoundMode() != 0) {
+            mVolumeBoost = 1f;
+            return;
+        }
         // 5.1 audio cannot be boosted (format isn't supported error)
         // also, other 2.0 tracks in 5.1 group is already too loud. so cancel them too.
         float volume = mPlayerTweaksData.isPlayerAutoVolumeEnabled() ? mPlayerData.getPlayerVolume() * 2.0f : mPlayerData.getPlayerVolume();

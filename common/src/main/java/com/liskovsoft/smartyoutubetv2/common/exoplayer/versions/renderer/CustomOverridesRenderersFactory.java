@@ -1,5 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.common.exoplayer.versions.renderer;
 
+import com.liskovsoft.smartyoutubetv2.common.exoplayer.audio.CinemaAudioProcessor;
 import android.content.Context;
 import android.os.Handler;
 import androidx.annotation.Nullable;
@@ -29,14 +30,22 @@ public class CustomOverridesRenderersFactory extends CustomRenderersFactoryBase 
             "UGOOS (UGOOS)",
             "55UC30G (ctl_iptv_mrvl)" // Kivi 55uc30g
     };
+    private final CinemaAudioProcessor stabilizer;
     private final PlayerData mPlayerData;
+
+    @Override
+    protected AudioProcessor[] buildAudioProcessors() {
+        return stabilizer == null ? super.buildAudioProcessors() : new AudioProcessor[]{stabilizer};
+    }
+
     private final PlayerTweaksData mPlayerTweaksData;
     // 2.12, 2.13
     //private int mOperationMode = MediaCodecRenderer.OPERATION_MODE_SYNCHRONOUS;
 
     // 2.9, 2.10, 2.11
-    public CustomOverridesRenderersFactory(Context activity) {
+    public CustomOverridesRenderersFactory(Context activity, CinemaAudioProcessor stabilizer) {
         super(activity);
+        this.stabilizer = stabilizer;
 
         mPlayerData = PlayerData.instance(activity);
         mPlayerTweaksData = PlayerTweaksData.instance(activity);
