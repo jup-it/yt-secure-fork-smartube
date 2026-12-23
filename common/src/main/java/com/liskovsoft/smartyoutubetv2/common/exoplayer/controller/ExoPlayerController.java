@@ -1,5 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.common.exoplayer.controller;
 
+import com.liskovsoft.smartyoutubetv2.common.exoplayer.audio.CinemaAudioProcessor;
 import android.content.Context;
 import android.os.Build;
 import android.os.Build.VERSION;
@@ -53,6 +54,8 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
     private SimpleExoPlayer mPlayer;
     private PlayerView mPlayerView;
     private VolumeBooster mVolumeBooster;
+    private CinemaAudioProcessor stabilizer;
+    private boolean stabilizeAudio;
     private boolean mIsEnded;
     private Runnable mOnVideoLoaded;
 
@@ -147,6 +150,8 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
         resetPlayerState(); // fixes occasional video artifacts and problems with quality switching
         setQualityInfo("");
 
+        if (stabilizer != null) stabilizer.setLocalProcessing(false);
+        mTrackSelectorManager.setPreferDrc(useStabilizer());
         mTrackSelectorManager.setMergedSource(mediaSource instanceof MergingMediaSource);
         mTrackSelectorManager.invalidate();
         mOnSourceChanged = true;
@@ -237,6 +242,37 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
         //mEventListener = null;
     }
     
+    // One processor per player lifetime. The renderer chain is rebuilt on mode changes.
+    public CinemaAudioProcessor createSoundProcessor() {
+        PlayerTweaksData tweaks = PlayerTweaksData.instance(mContext);
+        int mode = tweaks.getSoundMode();
+        stabilizeAudio = mode != CinemaAudioProcessor.OFF;
+        stabilizer = stabilizeAudio && !tweaks.isTunneledPlaybackEnabled() ? new CinemaAudioProcessor(mode) : null;
+        return stabilizer;
+    }
+
+    private boolean useStabilizer() {
+        Video video = getVideo();
+        return stabilizeAudio && (video == null || !video.isShorts);
+    }
+
+    private void updateAudioProcessing(TrackSelectionArray selections) {
+        if (stabilizer == null) return;
+        int index = TrackSelectorManager.RENDERER_INDEX_AUDIO;
+        TrackSelection audio = selections.length > index ? selections.get(index) : null;
+        boolean local = useStabilizer() && audio != null && audio.length() > 0;
+        // A mixed adaptive selection could switch to DRC without a new selection event.
+        if (local) {
+            for (int i = 0; i < audio.length(); i++) {
+                if (TrackSelectorUtil.isDrc(audio.getFormat(i))) {
+                    local = false;
+                    break;
+                }
+            }
+        }
+        stabilizer.setLocalProcessing(local);
+    }
+
     public void setPlayer(SimpleExoPlayer player) {
         mPlayer = player;
         player.addListener(this);
@@ -312,6 +348,7 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
     public void onTracksChanged(TrackGroupArray trackGroups, TrackSelectionArray trackSelections) {
         Log.d(TAG, "onTracksChanged: start: groups length: " + trackGroups.length);
 
+        updateAudioProcessing(trackSelections);
         if (trackGroups.length == 0) {
             Log.i(TAG, "onTracksChanged: Hmm. Strange. Received empty groups, no selections. Why is this happens only on next/prev videos?");
             return;

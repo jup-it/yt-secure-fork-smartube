@@ -659,7 +659,9 @@ public class VideoStateController extends BasePlayerController {
 
         float newVolume = getPlayerData().getPlayerVolume();
 
-        if (getPlayerTweaksData().isPlayerAutoVolumeEnabled()) {
+        if (getPlayerTweaksData().getSoundMode() != 0) {
+            newVolume = Math.min(1f, newVolume);
+        } else if (getPlayerTweaksData().isPlayerAutoVolumeEnabled()) {
             //newVolume *= getVideo().volume;
             //newVolume = getVideo().volume;
             if (newVolume < 1f) {
