@@ -66,6 +66,7 @@ public class PlayerSettingsPresenter extends BasePresenter<Void> {
         appendAudioLanguageCategory(settingsPresenter);
         appendAudioDelayCategory(settingsPresenter);
         appendMasterVolumeCategory(settingsPresenter);
+        settingsPresenter.appendCategory(AppDialogUtil.createSoundModeCategory(getContext(), () -> {}));
         appendOKButtonCategory(settingsPresenter);
         appendUIAutoHideCategory(settingsPresenter);
         appendSeekTypeCategory(settingsPresenter);

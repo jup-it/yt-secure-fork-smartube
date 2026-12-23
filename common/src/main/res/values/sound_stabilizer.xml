@@ -1,0 +1,8 @@
+<resources>
+    <string name="sound_stabilizer">Sound stabilizer</string>
+    <string name="sound_cinema">Cinema</string>
+    <string name="sound_night">Night</string>
+    <string name="sound_original_desc">Use the original volume settings.</string>
+    <string name="sound_cinema_desc">Prefer a matching DRC track or gently reduce loud scenes in mono or stereo PCM.</string>
+    <string name="sound_night_desc">Prefer a matching DRC track or reduce loud scenes more strongly in mono or stereo PCM.</string>
+</resources>
