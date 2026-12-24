@@ -8,9 +8,21 @@ import java.util.Objects;
 public final class DrcTracks {
     private DrcTracks() {}
 
+    public static boolean processed(Format format) {
+        return TrackSelectorUtil.isDrc(format) || TrackSelectorUtil.isVb(format);
+    }
+
+    // Lower is better. A saved variant wins, otherwise prefer plain over DRC, then VB.
+    public static int preference(Format requested, Format candidate) {
+        boolean vb = TrackSelectorUtil.isVb(candidate);
+        boolean drc = TrackSelectorUtil.isDrc(candidate);
+        return (vb == TrackSelectorUtil.isVb(requested) ? 0 : 2)
+                + (drc == TrackSelectorUtil.isDrc(requested) ? 0 : 1);
+    }
+
     public static boolean isCompanion(Format original, Format candidate) {
         if (original == null || original.id == null || candidate == null ||
-                TrackSelectorUtil.isDrc(original) || !TrackSelectorUtil.isDrc(candidate)) {
+                processed(original) || TrackSelectorUtil.isVb(candidate) || !TrackSelectorUtil.isDrc(candidate)) {
             return false;
         }
         return (original.id.equals(candidate.id) || (original.id + "-drc").equals(candidate.id))

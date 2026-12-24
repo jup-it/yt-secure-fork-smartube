@@ -567,6 +567,23 @@ public final class Format implements Parcelable {
           @Nullable DrmInitData drmInitData,
           @C.SelectionFlags int selectionFlags,
           @Nullable String language,
+          boolean isDrc) {
+    return createAudioSampleFormat(id, sampleMimeType, codecs, bitrate, maxInputSize, channelCount,
+        sampleRate, initializationData, drmInitData, selectionFlags, language, isDrc, false);
+  }
+
+  public static Format createAudioSampleFormat(
+          @Nullable String id,
+          @Nullable String sampleMimeType,
+          @Nullable String codecs,
+          int bitrate,
+          int maxInputSize,
+          int channelCount,
+          int sampleRate,
+          @Nullable List<byte[]> initializationData,
+          @Nullable DrmInitData drmInitData,
+          @C.SelectionFlags int selectionFlags,
+          @Nullable String language,
           boolean isDrc,
           boolean isVb) {
     return createAudioSampleFormat(
@@ -1242,7 +1259,7 @@ public final class Format implements Parcelable {
     this.accessibilityChannel = accessibilityChannel;
     // MOD: Sabr specific
     this.isDrc = isDrc;
-    this.isVb = isVb;
+    this.isVb = isVb || (id != null && (id.endsWith("-vb") || id.endsWith("-vb-drc")));
     this.lastModified = lastModified;
   }
 

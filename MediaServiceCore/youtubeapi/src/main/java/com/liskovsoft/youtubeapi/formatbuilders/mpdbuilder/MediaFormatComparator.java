@@ -47,6 +47,9 @@ public class MediaFormatComparator implements Comparator<MediaFormat> {
             delta = rightItemBitrate - leftItemBitrate;
         }
 
+        // DASH/SABR TreeSets must retain equally rated variants of the same audio track.
+        if (delta == 0) delta = Boolean.compare(leftItem.isVb(), rightItem.isVb());
+        if (delta == 0) delta = Boolean.compare(leftItem.isDrc(), rightItem.isDrc());
         return delta;
     }
 

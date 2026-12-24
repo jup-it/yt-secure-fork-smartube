@@ -2037,8 +2037,17 @@ public class DefaultTrackSelector extends MappingTrackSelector {
               params.allowAudioMixedMimeTypeAdaptiveness,
               params.allowAudioMixedSampleRateAdaptiveness,
               params.allowAudioMixedChannelCountAdaptiveness);
-      if (adaptiveTracks.length > 0) {
-        definition = new TrackSelection.Definition(selectedGroup, adaptiveTracks);
+      // Avoid silently switching the audio variant during bandwidth changes.
+      Format chosen = selectedGroup.getFormat(selectedTrackIndex);
+      int count = 0;
+      for (int index : adaptiveTracks) {
+        Format candidate = selectedGroup.getFormat(index);
+        if (candidate.isVb == chosen.isVb && candidate.isDrc == chosen.isDrc) {
+          adaptiveTracks[count++] = index;
+        }
+      }
+      if (count > 1) {
+        definition = new TrackSelection.Definition(selectedGroup, java.util.Arrays.copyOf(adaptiveTracks, count));
       }
     }
     if (definition == null) {
@@ -2518,7 +2527,10 @@ public class DefaultTrackSelector extends MappingTrackSelector {
     private final int sampleRate;
     private final int bitrate;
 
+    private final boolean voiceBoost;
+
     public AudioTrackScore(Format format, Parameters parameters, int formatSupport) {
+      voiceBoost = format.isVb;
       this.parameters = parameters;
       this.language = normalizeUndeterminedLanguageToNull(format.language);
       isWithinRendererCapabilities = isSupported(formatSupport, false);
@@ -2569,6 +2581,9 @@ public class DefaultTrackSelector extends MappingTrackSelector {
       }
       if (this.isWithinConstraints != other.isWithinConstraints) {
         return this.isWithinConstraints ? 1 : -1;
+      }
+      if (voiceBoost != other.voiceBoost) {
+        return voiceBoost ? -1 : 1;
       }
       if (parameters.forceLowestBitrate) {
         int bitrateComparison = compareFormatValues(bitrate, other.bitrate);

@@ -1,6 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.common.exoplayer.controller;
 
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.audio.CinemaAudioProcessor;
+import com.liskovsoft.smartyoutubetv2.common.exoplayer.audio.DrcTracks;
 import android.content.Context;
 import android.os.Build;
 import android.os.Build.VERSION;
@@ -261,10 +262,10 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
         int index = TrackSelectorManager.RENDERER_INDEX_AUDIO;
         TrackSelection audio = selections.length > index ? selections.get(index) : null;
         boolean local = useStabilizer() && audio != null && audio.length() > 0;
-        // A mixed adaptive selection could switch to DRC without a new selection event.
+        // A mixed adaptive selection could switch to DRC or VB without a new selection event.
         if (local) {
             for (int i = 0; i < audio.length(); i++) {
-                if (TrackSelectorUtil.isDrc(audio.getFormat(i))) {
+                if (DrcTracks.processed(audio.getFormat(i))) {
                     local = false;
                     break;
                 }
