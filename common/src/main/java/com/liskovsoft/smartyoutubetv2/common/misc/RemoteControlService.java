@@ -52,13 +52,15 @@ public class RemoteControlService extends Service {
 
         PlaybackPresenter.instance(getApplicationContext()); // init RemoteControlListener
         StreamReminderService.instance(getApplicationContext()).startStop(); // init reminder service
-        updateDialServer();
+        dialLifecycle.started = true;
+        refreshDial(this);
 
         return START_STICKY;
     }
 
     @Override
     public void onDestroy() {
+        dialLifecycle.started = false;
         DialServer.startStop(false, null);
         super.onDestroy();
     }
@@ -66,10 +68,18 @@ public class RemoteControlService extends Service {
     /**
      * DIAL makes the device show up in the cast dialog of YouTube apps on the same network.
      */
-    private void updateDialServer() {
-        Context context = getApplicationContext();
+    // Settings and service callbacks run on the main thread. Never retain a Service or Activity.
+    private static final DialLifecycle dialLifecycle = new DialLifecycle();
+
+    static final class DialLifecycle {
+        boolean started;
+        boolean shouldListen(boolean enabled) { return started && enabled; }
+    }
+
+    public static void refreshDial(Context owner) {
+        Context context = owner.getApplicationContext();
         RemoteControlData data = RemoteControlData.instance(context);
-        DialServer.startStop(data.isDialEnabled(), () -> new DialServer(
+        DialServer.startStop(dialLifecycle.shouldListen(data.isDialEnabled()), () -> new DialServer(
                 context,
                 data.getDialUdn(),
                 String.format("%s (%s)", Helpers.getUserDeviceName(context), AppInfoHelpers.getAppLabel(context)),
