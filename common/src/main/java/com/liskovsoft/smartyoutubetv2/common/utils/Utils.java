@@ -247,6 +247,8 @@ public class Utils {
             return;
         }
 
+        // startService returns early for an existing lounge listener. Reconcile DIAL independently.
+        RemoteControlService.refreshDial(context);
         if (RemoteControlData.instance(context).isRemoteListeningEnabled()) {
             // Service that prevents the app from destroying
             startService(context, RemoteControlService.class);
