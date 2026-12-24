@@ -322,7 +322,7 @@ public class SabrManifestParser {
             segmentDurationUs = format.getTargetDurationSec() * 1_000_000;
         }
 
-        int lengthSeconds = Integer.parseInt(mFormatInfo.getLengthSeconds());
+        int lengthSeconds = Helpers.parseInt(mFormatInfo.getLengthSeconds(), 0);
 
         if (mFormatInfo.isLive() || lengthSeconds <= 0) {
             // For premiere streams (length > 0) or regular streams (length == 0) set window that exceeds normal limits - 48hrs
@@ -338,7 +338,7 @@ public class SabrManifestParser {
         int segmentCount = (int) Math.ceil(lengthSeconds * (double) unitsPerSecond / segmentDurationUnits);
         // The start segment's media time, as the DASH live manifest's (see DashManifestParser2): the server's times (requests, media
         // headers, samples) less it are the timeline's, so a live stream plays at the same positions over SABR as over DASH. Not the
-        // number × the average duration, which is seconds off on a stream with millions of segments (see
+        // number Ã— the average duration, which is seconds off on a stream with millions of segments (see
         // MediaItemFormatInfo#getStartSegmentTimeUs). The units are microseconds: not scaled, the product overflows on a long stream.
         long startSegmentTimeUs = mFormatInfo.getStartSegmentTimeUs();
         long offsetUnits = startSegmentTimeUs >= 0 ? startSegmentTimeUs : (long) segmentDurationUnits * mFormatInfo.getStartSegmentNum();
@@ -423,16 +423,7 @@ public class SabrManifestParser {
     }
 
     private List<SegmentTimelineElement> parseSegmentTimeline(long elapsedTime, long duration, int segmentCount) {
-        List<SegmentTimelineElement> timeline = new ArrayList<>();
-
-        // From writeLiveMediaSegmentList
-        int count = 1 + segmentCount;
-        for (int i = 0; i < count; i++) {
-            timeline.add(new SegmentTimelineElement(elapsedTime, duration));
-            elapsedTime += duration;
-        }
-
-        return timeline;
+        return new LiveSegmentTimeline(elapsedTime, duration, segmentCount);
     }
 
     private List<RangedUri> parseSegmentUrl(MediaFormat format) {
