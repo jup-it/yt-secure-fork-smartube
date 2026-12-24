@@ -281,6 +281,8 @@ public class DialServer {
             String path = parts[1];
             int contentLength = 0;
             boolean hasContentLength = false;
+            String host = null;
+            String origin = null;
             int remainingHeaders = MAX_HEADER_SIZE - requestLine.length() - 2;
             String line;
             while (!(line = readRequestLine(in, remainingHeaders, deadline)).isEmpty()) {
@@ -288,6 +290,14 @@ public class DialServer {
                 int colon = line.indexOf(':');
                 if (colon <= 0) throw new IOException("Invalid DIAL header");
                 String name = line.substring(0, colon).trim();
+                if (name.equalsIgnoreCase("Host")) {
+                    if (host != null) throw new IOException("Duplicate Host");
+                    host = line.substring(colon + 1).trim();
+                }
+                if (name.equalsIgnoreCase("Origin")) {
+                    if (origin != null) throw new IOException("Duplicate Origin");
+                    origin = line.substring(colon + 1).trim();
+                }
                 if (name.equalsIgnoreCase("Transfer-Encoding")) throw new IOException("Unsupported transfer encoding");
                 if (name.equalsIgnoreCase("Content-Length")) {
                     if (hasContentLength) throw new IOException("Duplicate Content-Length");
@@ -299,6 +309,12 @@ public class DialServer {
                     }
                     if (contentLength < 0 || contentLength > MAX_BODY_SIZE) throw new IOException("Invalid body size");
                 }
+            }
+            // Reject foreign authorities before reading the body or consuming pairing permission.
+            if (!acceptsAuthority(localAddress, parts[2], host) ||
+                    ("POST".equals(method) && !acceptsLaunchOrigin(origin))) {
+                respond(socket.getOutputStream(), "403 Forbidden", null, null, null);
+                return;
             }
             byte[] body = new byte[contentLength];
             for (int read = 0; read < body.length;) {
@@ -346,6 +362,19 @@ public class DialServer {
         } catch (IOException | RuntimeException e) {
             Log.d(TAG, "DIAL request failed");
         }
+    }
+
+    static boolean acceptsAuthority(InetAddress address, String version, String host) {
+        if (host == null) return "HTTP/1.0".equals(version);
+        return (address.getHostAddress() + ":" + HTTP_PORT).equals(host);
+    }
+
+    static boolean acceptsLaunchOrigin(String origin) {
+        // Legacy native senders omit Origin. Package origins do not authenticate the sender.
+        return origin == null || origin.matches("package:[A-Za-z0-9._-]{1,255}") ||
+                "https://www.youtube.com".equalsIgnoreCase(origin) ||
+                "https://m.youtube.com".equalsIgnoreCase(origin) ||
+                "https://music.youtube.com".equalsIgnoreCase(origin);
     }
 
     private void onLaunch(String pairingCode) {
