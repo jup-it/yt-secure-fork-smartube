@@ -204,3 +204,26 @@ dependencies {
 
     implementation 'androidx.work:work-runtime:' + workVersion
 }
+
+
+// Strip only the listed Material sample resources before APK packaging and signing.
+// Keep runtime checks such as abc_vector_test and workmanager_test_configuration.
+tasks.configureEach { task ->
+    if (task.name ==~ /optimizeSt(stable|beta|fdroid)ReleaseResources/) {
+        def exclusions = project.file('material-test-resources.cfg')
+        inputs.file(exclusions)
+        doLast {
+            def archives = task.outputs.files.asFileTree.matching { include '**/*.ap_' }.files
+            if (archives.empty) throw new GradleException("Missing optimized Android resources")
+            def tool = new File(android.sdkDirectory, "build-tools/${android.buildToolsVersion}/aapt2" +
+                    (System.getProperty('os.name').startsWith('Windows') ? '.exe' : ''))
+            archives.each { archive ->
+                def filtered = new File(task.temporaryDir, archive.name)
+                project.exec {
+                    commandLine tool, 'optimize', '--resources-config-path', exclusions, '-o', filtered, archive
+                }
+                java.nio.file.Files.move(filtered.toPath(), archive.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            }
+        }
+    }
+}

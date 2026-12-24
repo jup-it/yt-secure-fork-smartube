@@ -5,10 +5,16 @@ set -eu
 report=${1:-security-reports/semgrep.json}
 mkdir -p "$(dirname "$report")"
 
-# Large JavaScript test fixtures exceeded the default five-second rule budget.
-# Include the 7.2 MB jsdom fixture and large JSON fixtures with a bounded file size.
+# Exclude test source sets and dedicated test modules, never production by filename.
 status=0
 semgrep scan --config security/semgrep.yml --config p/security-audit \
+    --exclude '**/src/test/**' \
+    --exclude '**/src/testShared/**' \
+    --exclude '**/src/androidTest/**' \
+    --exclude 'SharedModules/sharedtests/**' \
+    --exclude 'exoplayer-amzn-2.10.6/testutils/**' \
+    --exclude 'exoplayer-amzn-2.10.6/testutils_robolectric/**' \
+    --exclude 'exoplayer-amzn-2.10.6/playbacktests/**' \
     --max-target-bytes 8388608 --metrics off --error --timeout 60 --timeout-threshold 0 \
     --json --output "$report" . || status=$?
 

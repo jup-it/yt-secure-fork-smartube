@@ -15,6 +15,28 @@ import static org.junit.Assert.assertTrue;
 
 public class DialServerTest {
     @Test
+    public void checksAuthorityAgainstListeningEndpoint() throws Exception {
+        InetAddress local = ip("192.168.5.10");
+        assertTrue(DialServer.acceptsAuthority(local, "HTTP/1.1", "192.168.5.10:8090"));
+        assertTrue(DialServer.acceptsAuthority(local, "HTTP/1.0", null));
+        assertFalse(DialServer.acceptsAuthority(local, "HTTP/1.1", null));
+        assertFalse(DialServer.acceptsAuthority(local, "HTTP/1.1", "192.168.5.11:8090"));
+        assertFalse(DialServer.acceptsAuthority(local, "HTTP/1.0", "192.168.5.10:80"));
+        assertFalse(DialServer.acceptsAuthority(local, "HTTP/1.1", "tv.example:8090"));
+    }
+
+    @Test
+    public void restrictsBrowserLaunchOrigins() {
+        assertTrue(DialServer.acceptsLaunchOrigin(null));
+        assertTrue(DialServer.acceptsLaunchOrigin("package:com.google.android.youtube"));
+        assertTrue(DialServer.acceptsLaunchOrigin("https://www.youtube.com"));
+        assertFalse(DialServer.acceptsLaunchOrigin("null"));
+        assertFalse(DialServer.acceptsLaunchOrigin("http://www.youtube.com"));
+        assertFalse(DialServer.acceptsLaunchOrigin("https://www.youtube.com.example"));
+        assertFalse(DialServer.acceptsLaunchOrigin("package:app https://example.org"));
+    }
+
+    @Test
     public void discoveryTracksHttpListenerLifetime() throws Exception {
         assertFalse(DialServer.isListening(null));
         ServerSocket http = new ServerSocket();

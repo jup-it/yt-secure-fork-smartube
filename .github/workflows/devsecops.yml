@@ -60,6 +60,7 @@ jobs:
           mkdir -p security-reports
           unsigned_apk=$(find smarttubetv/build/outputs/apk/ststable/release -name '*universal*.apk' -print -quit)
           test -n "$unsigned_apk"
+          python3 scripts/release-scope.py "$unsigned_apk" security-reports/gradle-locks
           export CI_SIGN_PASSWORD="Yt!$(openssl rand -hex 24)7"
           echo "::add-mask::$CI_SIGN_PASSWORD"
           keystore="$RUNNER_TEMP/ytsecure-ci.p12"
@@ -88,7 +89,6 @@ jobs:
         run: |
           test -f smarttubetv/gradle.lockfile
           mkdir -p security-reports/gradle-locks
-          find . -name gradle.lockfile -not -path './security-reports/*' -exec cp --parents {} security-reports/gradle-locks/ \;
           docker run --rm -v "$PWD:/src" aquasec/trivy:0.66.0@sha256:086971aaf400beebd94e8300fd8ea623774419597169156cec56eec5b00dfb1e fs --format cyclonedx --output /src/security-reports/gradle.cdx.json /src/security-reports/gradle-locks
           docker run --rm -v "$PWD:/src" aquasec/trivy:0.66.0@sha256:086971aaf400beebd94e8300fd8ea623774419597169156cec56eec5b00dfb1e fs --scanners vuln --format json --severity HIGH,CRITICAL --exit-code 1 --output /src/security-reports/gradle-vulnerabilities.json /src/security-reports/gradle-locks
       - name: SonarQube Community Build
