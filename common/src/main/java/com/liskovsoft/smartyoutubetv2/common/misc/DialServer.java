@@ -118,9 +118,10 @@ public class DialServer {
     private void stop() {
         mRunning = false;
         closeQuietly(mSsdpSocket);
-        if (mHttpSocket != null) {
+        ServerSocket http = mHttpSocket;
+        if (http != null) {
             try {
-                mHttpSocket.close();
+                http.close();
             } catch (IOException ignored) {
             }
         }
@@ -132,22 +133,53 @@ public class DialServer {
     // SSDP
 
     private void runSsdp() {
-        try {
-            mSsdpSocket = new MulticastSocket(null);
+        while (mRunning) {
+            ServerSocket http = mHttpSocket;
+            if (isListening(http)) {
+                try {
+                    listenForSearches(http);
+                } catch (IOException e) {
+                    if (mRunning) Log.e(TAG, "SSDP listener unavailable");
+                }
+            }
+            try {
+                Thread.sleep(1_000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+        }
+    }
+
+    static boolean isListening(ServerSocket http) {
+        return http != null && http.isBound() && !http.isClosed();
+    }
+
+    private void listenForSearches(ServerSocket http) throws IOException {
+        InetAddress localAddress = http.getInetAddress();
+        if (localAddress == null) return;
+        // The system default multicast route can differ from the selected HTTP LAN.
+        NetworkInterface lan = NetworkInterface.getByInetAddress(localAddress);
+        if (lan == null) return;
+        try (MulticastSocket socket = new MulticastSocket(null)) {
+            mSsdpSocket = socket;
             if (!mRunning) return;
-            mSsdpSocket.setReuseAddress(true);
-            mSsdpSocket.bind(new InetSocketAddress(SSDP_PORT));
-            mSsdpSocket.joinGroup(InetAddress.getByName(SSDP_ADDRESS));
+            socket.setReuseAddress(true);
+            socket.bind(new InetSocketAddress(SSDP_PORT));
+            socket.joinGroup(new InetSocketAddress(InetAddress.getByName(SSDP_ADDRESS), SSDP_PORT), lan);
+            socket.setSoTimeout(1_000);
             Log.d(TAG, "SSDP listening");
 
             byte[] buffer = new byte[2048];
-            while (mRunning) {
+            while (mRunning && isListening(http)) {
                 DatagramPacket packet = new DatagramPacket(buffer, buffer.length);
-                mSsdpSocket.receive(packet);
-                InetAddress localAddress = findLocalAddress(packet.getAddress(), null);
-                ServerSocket http = mHttpSocket;
-                if (localAddress == null || http == null || !http.isBound() || http.isClosed()
-                        || !localAddress.equals(http.getInetAddress())) continue;
+                try {
+                    socket.receive(packet);
+                } catch (SocketTimeoutException ignored) {
+                    continue; // Rejoin when HTTP rebinds after a network change.
+                }
+                if (!mRunning || !isListening(http)) return;
+                if (findLocalAddress(packet.getAddress(), localAddress) == null) continue;
                 String request = new String(packet.getData(), 0, packet.getLength(), "UTF-8");
                 if (!request.startsWith("M-SEARCH")) {
                     continue;
@@ -158,12 +190,8 @@ public class DialServer {
                 }
                 answerSearch(packet.getAddress(), packet.getPort(), localAddress);
             }
-        } catch (IOException e) {
-            if (mRunning) {
-                Log.e(TAG, "SSDP error: %s", e.getMessage());
-            }
         } finally {
-            closeQuietly(mSsdpSocket);
+            mSsdpSocket = null;
         }
     }
 
@@ -454,7 +482,7 @@ public class DialServer {
                     InetAddress address = interfaceAddress.getAddress();
                     boolean privateAddress = address instanceof Inet4Address &&
                             (address.isSiteLocalAddress() || address.isLinkLocalAddress());
-                    if ((localAddress == null || address.equals(localAddress)) && privateAddress &&
+                    if (matchesInterface(localAddress, address) && privateAddress &&
                             (peer == null || isLocalPeer(peer, address, interfaceAddress.getNetworkPrefixLength()))) {
                         return address;
                     }
@@ -464,6 +492,10 @@ public class DialServer {
             Log.e(TAG, "Can't get local address: %s", e.getMessage());
         }
         return null;
+    }
+
+    static boolean matchesInterface(InetAddress bound, InetAddress candidate) {
+        return bound == null || bound.equals(candidate);
     }
 
     static boolean isLocalPeer(InetAddress peer, InetAddress localAddress, int prefixLength) {

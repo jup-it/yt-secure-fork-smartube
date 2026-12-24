@@ -5,6 +5,7 @@ import org.junit.Test;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.InetAddress;
+import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
 
@@ -13,6 +14,31 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class DialServerTest {
+    @Test
+    public void discoveryTracksHttpListenerLifetime() throws Exception {
+        assertFalse(DialServer.isListening(null));
+        ServerSocket http = new ServerSocket();
+        try (ServerSocket listener = http) {
+            assertFalse(DialServer.isListening(listener));
+            listener.bind(new java.net.InetSocketAddress(InetAddress.getLoopbackAddress(), 0));
+            assertTrue(DialServer.isListening(listener));
+        }
+        assertFalse(DialServer.isListening(http));
+    }
+
+    @Test
+    public void discoveryRestrictsOverlappingSubnetsToBoundAddress() throws Exception {
+        InetAddress ethernet = ip("192.168.5.10");
+        InetAddress wifi = ip("192.168.5.11");
+        InetAddress peer = ip("192.168.5.20");
+        assertTrue(DialServer.isLocalPeer(peer, ethernet, 24));
+        assertTrue(DialServer.isLocalPeer(peer, wifi, 24));
+        assertTrue(DialServer.matchesInterface(null, ethernet));
+        assertFalse(DialServer.matchesInterface(wifi, ethernet));
+        assertTrue(DialServer.matchesInterface(wifi, wifi));
+        assertFalse(DialServer.matchesInterface(ethernet, wifi));
+    }
+
     @Test
     public void permitsOnlyPeersOnTheSamePrivateOrLinkLocalSubnet() throws Exception {
         assertTrue(DialServer.isLocalPeer(ip("192.168.5.20"), ip("192.168.5.10"), 24));

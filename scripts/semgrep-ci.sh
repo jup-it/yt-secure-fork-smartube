@@ -6,10 +6,10 @@ report=${1:-security-reports/semgrep.json}
 mkdir -p "$(dirname "$report")"
 
 # Large JavaScript test fixtures exceeded the default five-second rule budget.
-# Keep every eligible file and rule in scope, with a finite, larger per-rule limit.
+# Include the 7.2 MB jsdom fixture and large JSON fixtures with a bounded file size.
 status=0
 semgrep scan --config security/semgrep.yml --config p/security-audit \
-    --metrics off --error --timeout 60 --timeout-threshold 0 \
+    --max-target-bytes 8388608 --metrics off --error --timeout 60 --timeout-threshold 0 \
     --json --output "$report" . || status=$?
 
 if [ ! -s "$report" ]; then
