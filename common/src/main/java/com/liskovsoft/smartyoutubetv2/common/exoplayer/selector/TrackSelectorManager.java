@@ -480,7 +480,33 @@ public class TrackSelectorManager implements TrackSelectorCallback {
             MediaTrack prevResult;
             MediaTrack tmpResult = null;
 
+            // An explicit click on a current track takes precedence over language preferences.
+            if (originTrack instanceof AudioTrack && originTrack.groupIndex >= 0
+                    && originTrack.groupIndex < renderer.mediaTracks.length) {
+                MediaTrack[] current = renderer.mediaTracks[originTrack.groupIndex];
+                if (current != null && originTrack.trackIndex >= 0 && originTrack.trackIndex < current.length
+                        && current[originTrack.trackIndex] == originTrack && !hasPlaybackGlitch(originTrack)) {
+                    return originTrack;
+                }
+            }
+
             MediaTrack[][] mediaTracks = filterByLanguage(renderer.mediaTracks, originTrack);
+
+            int bestVariant = Integer.MAX_VALUE;
+            if (originTrack instanceof AudioTrack) {
+                for (MediaTrack[] group : mediaTracks) {
+                    if (group == null) continue;
+                    for (MediaTrack candidate : group) {
+                        if (candidate == null || candidate.format == null || hasPlaybackGlitch(candidate)) continue;
+                        int rank = DrcTracks.preference(originTrack.format, candidate.format);
+                        if (rank == 0 && originTrack.format.id != null
+                                && originTrack.format.id.equals(candidate.format.id)
+                                && MediaTrack.bitrateEquals(originTrack, candidate)
+                                && MediaTrack.codecEquals(originTrack, candidate)) return candidate;
+                        if (originTrack.inBounds(candidate) >= 0) bestVariant = Math.min(bestVariant, rank);
+                    }
+                }
+            }
 
             outerloop:
             for (int groupIndex = 0; groupIndex < mediaTracks.length; groupIndex++) {
@@ -499,8 +525,13 @@ public class TrackSelectorManager implements TrackSelectorCallback {
                         continue;
                     }
 
-                    // Fix muted audio on stream with higher bitrate than the target
-                    if (tmpResult == null) {
+                    if (originTrack instanceof AudioTrack &&
+                            DrcTracks.preference(originTrack.format, mediaTrack.format) > bestVariant) continue;
+
+                    // If every stream exceeds the preset, still avoid involuntary voice boost.
+                    if (tmpResult == null || (originTrack instanceof AudioTrack &&
+                            DrcTracks.preference(originTrack.format, mediaTrack.format)
+                            < DrcTracks.preference(originTrack.format, tmpResult.format))) {
                         tmpResult = mediaTrack;
                     }
 
@@ -845,7 +876,10 @@ public class TrackSelectorManager implements TrackSelectorCallback {
 
         String formatId = format.width + format.height + format.frameRate + format.sampleMimeType + hdrTag + format.language;
 
-        if (preferDrc && mediaTrack instanceof AudioTrack && TrackSelectorUtil.isDrc(format)) {
+        if (mediaTrack instanceof AudioTrack && TrackSelectorUtil.isVb(format)) {
+            formatId += "-vb";
+        }
+        if (mediaTrack instanceof AudioTrack && TrackSelectorUtil.isDrc(format)) {
             formatId += "-drc";
         }
         Integer bitrate = mBlacklist.get(formatId);
